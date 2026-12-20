@@ -1,0 +1,36 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+coverage/
+coverage-report/
+*.coverage
+# Node / Angular
+node_modules/
+dist/
+.angular/
+out-tsc/
+playwright-report/
+test-results/
+blob-report/
+playwright/.auth/
+# Secretos y datos locales
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+*.pfx
+*.pem
+logs/
+*.log
+.local-storage/
+App_Data/
+# Claude
+.claude/settings.local.json
+.claude/launch.json
+# SO / IDE
+.idea/
+Thumbs.db
+.DS_Store
