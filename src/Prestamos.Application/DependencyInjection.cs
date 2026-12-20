@@ -11,6 +11,8 @@ public static class DependencyInjection
     {
         var assembly = typeof(DependencyInjection).Assembly;
         services.AddScoped<ISender, Sender>();
+        services.AddScoped<Common.ContextoNegocio>();
+        services.AddScoped<Pagos.OperacionesPrestamo>();
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
         services.AddValidatorsFromAssembly(assembly, includeInternalTypes: true);
 

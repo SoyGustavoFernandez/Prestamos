@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Prestamos.Application.Abstractions;
 using Prestamos.Application.Auth;
 using Prestamos.Infrastructure.Identity;
+using Prestamos.Infrastructure.Pdf;
 using Prestamos.Infrastructure.Persistence;
 using Prestamos.Infrastructure.Storage;
 
@@ -33,6 +34,15 @@ public static class DependencyInjection
             })
             .AddEntityFrameworkStores<PrestamosDbContext>();
         services.AddScoped<IServicioAutenticacion, ServicioAutenticacion>();
+        services.AddScoped<IPrestamosRepositorio, PrestamosRepositorio>();
+        services.AddScoped<IClientesRepositorio, ClientesRepositorio>();
+        services.AddScoped<IConfiguracionRepositorio, ConfiguracionRepositorio>();
+        services.AddScoped<IAuditoria, AuditoriaRepositorio>();
+        services.AddScoped<IConsultas, Consultas>();
+        services.AddScoped<ITenantInicializador, TenantInicializador>();
+        services.AddScoped<TokensApiServicio>();
+        services.AddSingleton<IGeneradorPdf, GeneradorPdf>();
+        services.AddScoped<ISembradorDatos, SembradorDemo>();
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.Seccion));
 
         var storage = configuration.GetSection(StorageOptions.Seccion).Get<StorageOptions>() ?? new StorageOptions();

@@ -30,7 +30,9 @@ public sealed class ApiFixture : IAsyncLifetime
     }
 }
 
-public sealed class ApiFactory(string cadenaConexion, int limiteAuth = 1000) : WebApplicationFactory<Program>
+public sealed class ApiFactory(
+    string cadenaConexion, int limiteAuth = 1000, bool semilla = false, string? storageLocal = null, string? azurite = null)
+    : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -38,7 +40,13 @@ public sealed class ApiFactory(string cadenaConexion, int limiteAuth = 1000) : W
         builder.UseSetting("ConnectionStrings:Prestamos", cadenaConexion);
         builder.UseSetting("Jwt:Key", "clave-solo-para-pruebas-automatizadas-0123456789");
         builder.UseSetting("Database:MigrateOnStartup", "true");
+        builder.UseSetting("Seed:Enabled", semilla ? "true" : "false");
         builder.UseSetting("RateLimiting:AuthPorMinuto", limiteAuth.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        builder.UseSetting("RateLimiting:ResumenPorMinuto", "1000");
+        builder.UseSetting("Storage:Provider", azurite is null ? "Local" : "AzureBlob");
+        builder.UseSetting("Storage:ConnectionString", azurite ?? string.Empty);
+        builder.UseSetting("Storage:Container", "prestamos-pruebas");
+        builder.UseSetting("Storage:LocalPath", storageLocal ?? Path.Combine(Path.GetTempPath(), "prestamos-pruebas-archivos"));
     }
 }
 

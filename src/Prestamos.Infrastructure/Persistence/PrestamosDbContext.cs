@@ -1,9 +1,13 @@
 using System.Linq.Expressions;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Prestamos.Application.Abstractions;
+using Prestamos.Domain.Auditoria;
+using Prestamos.Domain.Clientes;
 using Prestamos.Domain.Common;
+using Prestamos.Domain.Prestamos;
 using Prestamos.Domain.Tenants;
 using Prestamos.Infrastructure.Identity;
 
@@ -19,10 +23,55 @@ public class PrestamosDbContext(
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
+    public DbSet<Cliente> Clientes => Set<Cliente>();
+
+    public DbSet<Prestamo> Prestamos => Set<Prestamo>();
+
+    public DbSet<Cuota> Cuotas => Set<Cuota>();
+
+    public DbSet<Pago> Pagos => Set<Pago>();
+
+    public DbSet<AplicacionPago> AplicacionesPago => Set<AplicacionPago>();
+
+    public DbSet<EventoPrestamo> EventosPrestamo => Set<EventoPrestamo>();
+
+    public DbSet<Contrato> Contratos => Set<Contrato>();
+
+    public DbSet<ConfiguracionTenant> Configuraciones => Set<ConfiguracionTenant>();
+
+    public DbSet<PlantillaMensaje> PlantillasMensaje => Set<PlantillaMensaje>();
+
+    public DbSet<PlantillaContrato> PlantillasContrato => Set<PlantillaContrato>();
+
+    public DbSet<TokenApi> TokensApi => Set<TokenApi>();
+
+    public DbSet<RegistroAuditoria> Auditoria => Set<RegistroAuditoria>();
+
     /// <summary>Usado por el filtro global; EF lo evalúa en cada instancia del contexto.</summary>
     private Guid TenantIdActual => tenantActual.TenantId ?? Guid.Empty;
 
-    public Task<int> GuardarCambiosAsync(CancellationToken ct) => SaveChangesAsync(ct);
+    /// <summary>Convierte los errores de concurrencia, interbloqueo y unicidad en excepciones de aplicación.</summary>
+    public async Task<int> GuardarCambiosAsync(CancellationToken ct)
+    {
+        try
+        {
+            return await SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConcurrenciaException();
+        }
+        catch (DbUpdateException e) when (e.GetBaseException() is SqlException { Number: 2601 or 2627 })
+        {
+            throw new ViolacionUnicaException();
+        }
+        catch (Exception e) when (e.GetBaseException() is SqlException { Number: 1205 })
+        {
+            throw new ConcurrenciaException();
+        }
+    }
+
+    public void Descartar() => ChangeTracker.Clear();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
@@ -63,6 +112,7 @@ public class PrestamosDbContext(
                     Expression.Property(Expression.Constant(this, typeof(PrestamosDbContext)), nameof(TenantIdActual))),
                 e);
             builder.Entity(clr).HasQueryFilter(filtro);
+            builder.Entity(clr).HasIndex(nameof(IPerteneceATenant.TenantId));
         }
     }
 

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Prestamos.Application.Abstractions;
 using Prestamos.Application.Common;
 using Prestamos.Domain.Common;
 using Prestamos.Infrastructure.Persistence;
@@ -94,10 +95,16 @@ internal sealed partial class ApiExceptionHandler(IProblemDetailsService problem
                     TipoError.NoAutenticado => 401,
                     TipoError.Prohibido => 403,
                     TipoError.NoEncontrado => 404,
+                    TipoError.DemasiadoGrande => 413,
+                    TipoError.TipoNoPermitido => 415,
                     _ => 409,
                 };
                 return Crear(estado, a.Codigo, a.Message);
 
+            case ViolacionUnicaException:
+                return Crear(409, "conflicto", "Ya existe un registro con esos datos.");
+
+            case ConcurrenciaException:
             case DbUpdateConcurrencyException:
                 return Crear(409, "concurrencia", "Los datos cambiaron mientras los editaba. Recargue e intente de nuevo.");
 
@@ -121,6 +128,7 @@ internal sealed partial class ApiExceptionHandler(IProblemDetailsService problem
     }
 
     private static string CamelCase(string ruta) =>
+        ruta.StartsWith("Datos.", StringComparison.Ordinal) ? CamelCase(ruta["Datos.".Length..]) :
         string.Join('.', ruta.Split('.').Select(JsonNamingPolicy.CamelCase.ConvertName));
 
     private void Registrar(Exception exception)

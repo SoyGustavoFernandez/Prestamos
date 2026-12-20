@@ -6,6 +6,8 @@ public enum TipoError
     Prohibido,
     NoEncontrado,
     Conflicto,
+    DemasiadoGrande,
+    TipoNoPermitido,
 }
 
 /// <summary>Error de aplicación que la API traduce a ProblemDetails. Para reglas de negocio usar DomainException.</summary>

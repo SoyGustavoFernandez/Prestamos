@@ -40,7 +40,10 @@ public static class ApiSetup
         services.AddInfrastructure(builder.Configuration);
 
         services.ConfigureHttpJsonOptions(o =>
-            o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false)));
+            {
+                o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false));
+                o.SerializerOptions.Converters.Add(new FechaHoraUtcConverter());
+            });
         services.Configure<RouteHandlerOptions>(o => o.ThrowOnBadRequest = true);
 
         services.AddApiProblemDetails();
@@ -109,7 +112,8 @@ public static class ApiSetup
             .Validate(o => Encoding.UTF8.GetByteCount(o.Key) >= 32, "Jwt:Key debe tener al menos 32 bytes.")
             .ValidateOnStart();
 
-        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer()
+            .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, TokenApiHandler>(TokenApiAuthentication.Esquema, _ => { });
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
             .Configure<IOptions<JwtOptions>, TimeProvider>((bearer, jwtOptions, reloj) =>
             {
@@ -129,7 +133,8 @@ public static class ApiSetup
             });
 
         services.AddAuthorizationBuilder()
-            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
+            .AddPolicy(TokenApiAuthentication.Politica, p => p.AddAuthenticationSchemes(TokenApiAuthentication.Esquema).RequireAuthenticatedUser());
     }
 
     private static void AddLimites(IServiceCollection services)
