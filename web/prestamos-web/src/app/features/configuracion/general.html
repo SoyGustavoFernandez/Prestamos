@@ -1,0 +1,91 @@
+<div class="pagina estrecha">
+  <h1>Configuración</h1>
+  <nav class="acciones" aria-label="Más opciones">
+    <a mat-stroked-button routerLink="/configuracion/mensajes" data-testid="ir-mensajes">
+      <mat-icon aria-hidden="true">chat</mat-icon> Mensajes
+    </a>
+    <a mat-stroked-button routerLink="/configuracion/contrato" data-testid="ir-plantilla-contrato">
+      <mat-icon aria-hidden="true">description</mat-icon> Contrato
+    </a>
+    <a mat-stroked-button routerLink="/configuracion/tokens" data-testid="ir-tokens">
+      <mat-icon aria-hidden="true">key</mat-icon> Tokens de API
+    </a>
+    <button mat-button type="button" data-testid="cerrar-sesion" (click)="auth.salir()">
+      <mat-icon aria-hidden="true">logout</mat-icon> Cerrar sesión
+    </button>
+  </nav>
+  <app-estado-carga [cargando]="datos.cargando()" [error]="datos.error()" (reintentar)="datos.recargar()" />
+  @if (datos.datos()) {
+    <form class="formulario" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+      <mat-form-field class="completo">
+        <mat-label>Nombre del negocio</mat-label>
+        <input matInput formControlName="nombreNegocio" data-testid="config-negocio" />
+        <mat-error>{{ error(form.controls.nombreNegocio) }}</mat-error>
+      </mat-form-field>
+
+      <fieldset class="completo tarjeta" formArrayName="tasasDisponibles">
+        <legend>Tasas de interés (%)</legend>
+        @for (t of form.controls.tasasDisponibles.controls; track t; let i = $index) {
+          <div class="acciones">
+            <mat-form-field>
+              <mat-label>Tasa {{ i + 1 }}</mat-label>
+              <input matInput type="number" inputmode="decimal" step="any" [formControlName]="i" data-testid="config-tasa" />
+              <mat-error>{{ error(t) }}</mat-error>
+            </mat-form-field>
+            <button mat-icon-button type="button" [attr.aria-label]="'Quitar tasa ' + (i + 1)" [disabled]="form.controls.tasasDisponibles.length <= 1" (click)="quitarTasa(i)">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
+        }
+        <button mat-button type="button" data-testid="config-agregar-tasa" [disabled]="form.controls.tasasDisponibles.length >= 10" (click)="agregarTasa()">
+          Agregar tasa
+        </button>
+      </fieldset>
+
+      <mat-form-field>
+        <mat-label>Redondeo de cuotas</mat-label>
+        <mat-select formControlName="pasoRedondeo" data-testid="config-redondeo">
+          @for (p of pasos; track p) { <mat-option [value]="p">S/ {{ p.toFixed(2) }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Zona horaria</mat-label>
+        <mat-select formControlName="zonaHoraria" data-testid="config-zona">
+          @for (z of zonas(); track z) { <mat-option [value]="z">{{ z }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Meses de prórroga (fecha libre)</mat-label>
+        <input matInput type="number" inputmode="numeric" formControlName="periodoProrrogaFechaLibreMeses" data-testid="config-meses-prorroga" />
+        <mat-error>{{ error(form.controls.periodoProrrogaFechaLibreMeses) }}</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Días de aviso previo</mat-label>
+        <input matInput type="number" inputmode="numeric" formControlName="diasAvisoPrevio" data-testid="config-dias-aviso" />
+        <mat-error>{{ error(form.controls.diasAvisoPrevio) }}</mat-error>
+      </mat-form-field>
+
+      <h2 class="completo">Datos del prestamista (para contratos)</h2>
+      <mat-form-field class="completo">
+        <mat-label>Nombre del prestamista</mat-label>
+        <input matInput formControlName="prestamistaNombre" data-testid="config-prestamista-nombre" />
+        <mat-error>{{ error(form.controls.prestamistaNombre) }}</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>DNI</mat-label>
+        <input matInput inputmode="numeric" maxlength="8" formControlName="prestamistaDni" data-testid="config-prestamista-dni" />
+        <mat-error>{{ error(form.controls.prestamistaDni) }}</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Dirección</mat-label>
+        <input matInput formControlName="prestamistaDireccion" data-testid="config-prestamista-direccion" />
+        <mat-error>{{ error(form.controls.prestamistaDireccion) }}</mat-error>
+      </mat-form-field>
+
+      <app-aviso class="completo" [mensajes]="mensajes()" />
+      <div class="acciones completo">
+        <button mat-flat-button type="submit" data-testid="config-guardar" [disabled]="guardando()">Guardar</button>
+      </div>
+    </form>
+  }
+</div>

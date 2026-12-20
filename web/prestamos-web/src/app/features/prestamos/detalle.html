@@ -1,0 +1,144 @@
+<div class="pagina">
+  <app-estado-carga [cargando]="prestamo.cargando()" [error]="prestamo.error()" (reintentar)="prestamo.recargar()" />
+  @if (prestamo.datos(); as p) {
+    <div class="cabecera">
+      <h1 data-testid="prestamo-codigo">Préstamo {{ p.codigo }}</h1>
+      <span class="acciones" data-testid="prestamo-estado">
+        <app-estado [valor]="p.estado" />
+        @if (p.estaAtrasado) {
+          <app-estado valor="Vencido" [texto]="'Atrasado ' + p.diasAtraso + ' días'" />
+        }
+      </span>
+    </div>
+    <a class="enlace" [routerLink]="['/clientes', p.cliente.id]" data-testid="prestamo-cliente">{{ p.cliente.nombreCompleto }}</a>
+
+    <div class="acciones">
+      @if (p.acciones.puedeRegistrarPago) {
+        <a mat-flat-button [routerLink]="['/prestamos', p.id, 'pagar']" data-testid="accion-pagar">
+          <mat-icon aria-hidden="true">payments</mat-icon> Registrar pago
+        </a>
+      }
+      @if (p.acciones.puedeProrrogar) {
+        <a mat-stroked-button [routerLink]="['/prestamos', p.id, 'prorroga']" data-testid="accion-prorroga">Pagar solo interés</a>
+      }
+      @if (p.acciones.puedeRenovar) {
+        <a mat-stroked-button [routerLink]="['/prestamos', p.id, 'renovar']" data-testid="accion-renovar">Renovar</a>
+      }
+      @if (p.acciones.puedeAnular) {
+        <button mat-button type="button" data-testid="accion-anular" [disabled]="ocupado()" (click)="anularPrestamo(p)">Anular préstamo</button>
+      }
+      @if (p.prestamoOrigenId) {
+        <a mat-button [routerLink]="['/prestamos', p.prestamoOrigenId]" data-testid="prestamo-origen">Ver préstamo anterior</a>
+      }
+      @if (p.prestamoRenovacionId) {
+        <a mat-button [routerLink]="['/prestamos', p.prestamoRenovacionId]" data-testid="prestamo-renovacion">Ver renovación</a>
+      }
+    </div>
+
+    <dl class="cifras">
+      <div data-testid="resumen-saldo"><dt>Saldo pendiente</dt><dd>{{ p.saldoPendiente | moneda }}</dd></div>
+      <div data-testid="resumen-vencido"><dt>Vencido</dt><dd>{{ p.montoVencido | moneda }}</dd></div>
+      <div data-testid="resumen-capital"><dt>Capital</dt><dd>{{ p.capital | moneda }}</dd></div>
+      <div data-testid="resumen-interes">
+        <dt>Interés @if (p.tasaInteres !== null) { ({{ porcentaje(p.tasaInteres) }} %) }</dt>
+        <dd>{{ p.interesTotal | moneda }}</dd>
+      </div>
+      <div data-testid="resumen-total"><dt>Total</dt><dd>{{ p.total | moneda }}</dd></div>
+      <div data-testid="resumen-pagado"><dt>Pagado</dt><dd>{{ p.totalPagado | moneda }}</dd></div>
+      <div data-testid="resumen-interes-cobrado"><dt>Interés cobrado</dt><dd>{{ p.interesCobrado | moneda }}</dd></div>
+      <div><dt>Entregado en efectivo</dt><dd>{{ p.efectivoEntregado | moneda }}</dd></div>
+      <div><dt>Modalidad</dt><dd>{{ p.modalidad === 'FechaLibre' ? 'Fecha libre' : p.modalidad }}</dd></div>
+      <div><dt>Fecha de entrega</dt><dd>{{ p.fechaEntrega | fecha }}</dd></div>
+      <div data-testid="resumen-prorrogas"><dt>Prórrogas</dt><dd>{{ p.numeroProrrogas }}</dd></div>
+    </dl>
+    @if (p.notas) { <p>{{ p.notas }}</p> }
+
+    <section aria-labelledby="titulo-cuotas">
+      <h2 id="titulo-cuotas">Cronograma</h2>
+      <table class="tabla">
+        <thead>
+          <tr><th>N.º</th><th>Vence</th><th>Monto</th><th>Capital</th><th>Interés</th><th>Saldo</th><th>Estado</th><th>Acciones</th></tr>
+        </thead>
+        <tbody>
+          @for (c of p.cuotas; track c.id) {
+            <tr data-testid="cuota-fila">
+              <td data-label="Cuota">{{ c.numero }}</td>
+              <td data-label="Vence" class="num" data-testid="cuota-fecha">{{ c.fechaVencimiento | fecha }}</td>
+              <td data-label="Monto" class="num">{{ c.monto | moneda }}</td>
+              <td data-label="Capital" class="num">{{ c.montoCapital | moneda }}</td>
+              <td data-label="Interés" class="num">{{ c.montoInteres | moneda }}</td>
+              <td data-label="Saldo" class="num" data-testid="cuota-saldo">{{ c.saldo | moneda }}</td>
+              <td data-label="Estado" data-testid="cuota-estado">
+                <span>
+                  <app-estado [valor]="c.estado" />
+                  @if (c.vencida) { <app-estado valor="Vencida" [texto]="'Vencida ' + c.diasAtraso + ' d'" /> }
+                </span>
+              </td>
+              <td class="acciones">
+                @if (vigente(p) && conSaldo(c)) {
+                  <app-boton-whatsapp [prestamoId]="p.id" [cuotaId]="c.id" (abierto)="refrescar()" />
+                  <button mat-button type="button" data-testid="cuota-corregir-fecha" [disabled]="ocupado()" (click)="corregirFecha(p, c)">
+                    Corregir fecha
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+
+    <section aria-labelledby="titulo-pagos">
+      <h2 id="titulo-pagos">Pagos</h2>
+      @if (p.pagos.length) {
+        <table class="tabla">
+          <thead><tr><th>Fecha</th><th>Monto</th><th>Medio</th><th>Tipo</th><th>Aplicado a</th><th>Detalle</th><th>Acciones</th></tr></thead>
+          <tbody>
+            @for (g of p.pagos; track g.id) {
+              <tr data-testid="pago-fila">
+                <td data-label="Fecha" class="num">{{ g.fechaPago | fecha }}</td>
+                <td data-label="Monto" class="num"><strong>{{ g.monto | moneda }}</strong></td>
+                <td data-label="Medio">{{ g.medio === 'LiquidacionRenovacion' ? 'Renovación' : g.medio }}</td>
+                <td data-label="Tipo">{{ g.tipo === 'SoloInteres' ? 'Solo interés' : g.tipo === 'LiquidacionRenovacion' ? 'Liquidación por renovación' : 'Normal' }}</td>
+                <td data-label="Aplicado a">
+                  <span>
+                    @for (a of g.aplicaciones; track a.cuotaId) {
+                      <span class="num">Cuota {{ a.numeroCuota }}: {{ a.montoCapital + a.montoInteres | moneda }}</span><br />
+                    }
+                  </span>
+                </td>
+                <td data-label="Detalle">
+                  <span>
+                    {{ g.nota }}
+                    @if (g.anulado) {
+                      <app-estado valor="Anulado" />
+                      {{ g.motivoAnulacion }} ({{ g.anuladoEn | fechaHora }})
+                    }
+                  </span>
+                </td>
+                <td class="acciones">
+                  @if (g.puedeAnular) {
+                    <button mat-button type="button" data-testid="pago-anular" [disabled]="ocupado()" (click)="anularPago(p, g)">Anular</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <p class="vacio" data-testid="estado-vacio">Aún no hay pagos.</p>
+      }
+    </section>
+
+    <app-contrato-seccion [prestamo]="p" (cambiado)="refrescar()" />
+
+    <section class="tarjeta" aria-labelledby="titulo-eventos">
+      <h2 id="titulo-eventos">Historial</h2>
+      <ul data-testid="eventos">
+        @for (e of p.eventos; track e.id) {
+          <li>{{ e.fecha | fechaHora }} — {{ e.descripcion }}</li>
+        }
+      </ul>
+    </section>
+  }
+</div>

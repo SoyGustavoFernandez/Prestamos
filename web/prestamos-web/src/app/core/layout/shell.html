@@ -8,6 +8,7 @@
       routerLinkActive="activo"
       ariaCurrentWhenActive="page"
       [routerLinkActiveOptions]="{ exact: seccion.ruta === '/' }"
+      [attr.data-testid]="'nav-' + seccion.id"
     >
       <mat-icon aria-hidden="true">{{ seccion.icono }}</mat-icon>
       <span>{{ seccion.texto }}</span>

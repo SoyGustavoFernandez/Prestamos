@@ -11,9 +11,9 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 })
 export class Shell {
   protected readonly secciones = [
-    { ruta: '/', icono: 'dashboard', texto: 'Tablero' },
-    { ruta: '/clientes', icono: 'people', texto: 'Clientes' },
-    { ruta: '/prestamos/nuevo', icono: 'add_circle', texto: 'Nuevo préstamo' },
-    { ruta: '/configuracion', icono: 'settings', texto: 'Configuración' },
+    { id: 'tablero', ruta: '/', icono: 'dashboard', texto: 'Tablero' },
+    { id: 'clientes', ruta: '/clientes', icono: 'people', texto: 'Clientes' },
+    { id: 'nuevo-prestamo', ruta: '/prestamos/nuevo', icono: 'add_circle', texto: 'Nuevo préstamo' },
+    { id: 'configuracion', ruta: '/configuracion', icono: 'settings', texto: 'Configuración' },
   ];
 }
