@@ -1,0 +1,122 @@
+using System.Linq.Expressions;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Prestamos.Application.Abstractions;
+using Prestamos.Domain.Common;
+using Prestamos.Domain.Tenants;
+using Prestamos.Infrastructure.Identity;
+
+namespace Prestamos.Infrastructure.Persistence;
+
+public class PrestamosDbContext(
+    DbContextOptions<PrestamosDbContext> options,
+    ITenantActual tenantActual,
+    TimeProvider reloj)
+    : IdentityUserContext<Usuario, Guid>(options), IUnidadDeTrabajo
+{
+    public DbSet<Tenant> Tenants => Set<Tenant>();
+
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    /// <summary>Usado por el filtro global; EF lo evalúa en cada instancia del contexto.</summary>
+    private Guid TenantIdActual => tenantActual.TenantId ?? Guid.Empty;
+
+    public Task<int> GuardarCambiosAsync(CancellationToken ct) => SaveChangesAsync(ct);
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        AplicarReglas();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        AplicarReglas();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.Properties<decimal>().HavePrecision(18, 2);
+        configurationBuilder.Properties<Enum>().HaveConversion<string>().HaveMaxLength(32);
+    }
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+        builder.ApplyConfigurationsFromAssembly(typeof(PrestamosDbContext).Assembly);
+
+        // Debe ir al final: cubre toda entidad registrada que pertenezca a un tenant.
+        foreach (var entityType in builder.Model.GetEntityTypes().ToList())
+        {
+            var clr = entityType.ClrType;
+            if (entityType.IsOwned() || !typeof(IPerteneceATenant).IsAssignableFrom(clr))
+            {
+                continue;
+            }
+
+            var e = Expression.Parameter(clr, "e");
+            var filtro = Expression.Lambda(
+                Expression.Equal(
+                    Expression.Property(e, nameof(IPerteneceATenant.TenantId)),
+                    Expression.Property(Expression.Constant(this, typeof(PrestamosDbContext)), nameof(TenantIdActual))),
+                e);
+            builder.Entity(clr).HasQueryFilter(filtro);
+        }
+    }
+
+    private void AplicarReglas()
+    {
+        ChangeTracker.DetectChanges();
+        var ahora = reloj.GetUtcNow();
+        var usuarioId = tenantActual.UsuarioId;
+
+        foreach (var entry in ChangeTracker.Entries()
+                     .Where(x => x.State is EntityState.Added or EntityState.Modified or EntityState.Deleted))
+        {
+            if (entry.Entity is IPerteneceATenant)
+            {
+                ProtegerTenant(entry);
+            }
+
+            if (entry.Entity is Entidad entidad)
+            {
+                if (entry.State == EntityState.Added)
+                {
+                    entidad.MarcarCreacion(ahora, usuarioId);
+                }
+                else if (entry.State == EntityState.Modified)
+                {
+                    entidad.MarcarModificacion(ahora, usuarioId);
+                }
+            }
+        }
+    }
+
+    private void ProtegerTenant(EntityEntry entry)
+    {
+        var actual = tenantActual.TenantId
+            ?? throw new TenantNoAutorizadoException("No hay tenant en el contexto de la operación.");
+        var propiedad = entry.Property(nameof(IPerteneceATenant.TenantId));
+
+        if (entry.State == EntityState.Added)
+        {
+            if ((Guid)propiedad.CurrentValue! == Guid.Empty)
+            {
+                propiedad.CurrentValue = actual;
+            }
+        }
+        else if ((Guid)propiedad.OriginalValue! != actual)
+        {
+            throw new TenantNoAutorizadoException("La entidad pertenece a otro tenant.");
+        }
+
+        if ((Guid)propiedad.CurrentValue! != actual)
+        {
+            throw new TenantNoAutorizadoException("No se puede guardar una entidad de otro tenant.");
+        }
+    }
+}
+
+public sealed class TenantNoAutorizadoException(string mensaje) : Exception(mensaje);

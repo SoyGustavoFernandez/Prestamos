@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Prestamos.Api/Prestamos.Api.csproj" />
+    <Project Path="src/Prestamos.Application/Prestamos.Application.csproj" />
+    <Project Path="src/Prestamos.Domain/Prestamos.Domain.csproj" />
+    <Project Path="src/Prestamos.Infrastructure/Prestamos.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Prestamos.Api.IntegrationTests/Prestamos.Api.IntegrationTests.csproj" />
+    <Project Path="tests/Prestamos.Application.Tests/Prestamos.Application.Tests.csproj" />
+    <Project Path="tests/Prestamos.Domain.Tests/Prestamos.Domain.Tests.csproj" />
+  </Folder>
+</Solution>

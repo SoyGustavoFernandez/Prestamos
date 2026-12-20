@@ -1,0 +1,15 @@
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/.angular
+**/logs
+**/.local-storage
+**/TestResults
+.git
+.vs
+.claude
+docs
+tests
+.env
+.env.*

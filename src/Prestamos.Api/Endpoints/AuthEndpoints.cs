@@ -1,0 +1,69 @@
+using System.Security.Claims;
+using Prestamos.Application.Auth;
+using Prestamos.Application.Mediator;
+using Prestamos.Infrastructure.Identity;
+
+namespace Prestamos.Api.Endpoints;
+
+public sealed record AuthResponse(string AccessToken, DateTimeOffset ExpiraEn, UsuarioDto Usuario);
+
+internal sealed class AuthEndpoints(IConfiguration configuration) : IEndpointModule
+{
+    public const string Cookie = "prestamos_refresh";
+
+    private const string Ruta = "/api/v1/auth";
+
+    public void Map(IEndpointRouteBuilder api)
+    {
+        var auth = api.MapGroup("/auth").WithTags("Auth");
+
+        auth.MapPost("/registro", async (RegistrarCommand command, ISender sender, HttpContext http, CancellationToken ct) =>
+            {
+                var sesion = await sender.Send(command, ct);
+                return Results.Created($"{Ruta}/yo", Responder(http, sesion));
+            })
+            .Produces<AuthResponse>(201)
+            .AllowAnonymous()
+            .RequireRateLimiting(ApiSetup.RateLimitAuth);
+
+        auth.MapPost("/login", async (LoginCommand command, ISender sender, HttpContext http, CancellationToken ct) =>
+                Results.Ok(Responder(http, await sender.Send(command, ct))))
+            .Produces<AuthResponse>()
+            .AllowAnonymous()
+            .RequireRateLimiting(ApiSetup.RateLimitAuth);
+
+        auth.MapPost("/refresh", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                Results.Ok(Responder(http, await sender.Send(new RefrescarCommand(http.Request.Cookies[Cookie]), ct))))
+            .Produces<AuthResponse>()
+            .AllowAnonymous();
+
+        auth.MapPost("/logout", async (ISender sender, HttpContext http, CancellationToken ct) =>
+            {
+                await sender.Send(new CerrarSesionCommand(http.Request.Cookies[Cookie]), ct);
+                http.Response.Cookies.Delete(Cookie, OpcionesCookie(null));
+                return Results.NoContent();
+            })
+            .AllowAnonymous();
+
+        auth.MapGet("/yo", async (ClaimsPrincipal user, ISender sender, CancellationToken ct) =>
+                Results.Ok(await sender.Send(
+                    new ObtenerUsuarioQuery(Guid.Parse(user.FindFirstValue(Claims.UsuarioId)!)), ct)))
+            .Produces<UsuarioDto>();
+    }
+
+    private AuthResponse Responder(HttpContext http, Sesion sesion)
+    {
+        http.Response.Cookies.Append(Cookie, sesion.RefreshToken, OpcionesCookie(sesion.RefreshExpiraEn));
+        return new AuthResponse(sesion.AccessToken, sesion.ExpiraEn, sesion.Usuario);
+    }
+
+    private CookieOptions OpcionesCookie(DateTimeOffset? expira) => new()
+    {
+        HttpOnly = true,
+        // Solo se desactiva en desarrollo sobre http (docker compose).
+        Secure = configuration.GetValue("Auth:RefreshCookieSecure", true),
+        SameSite = SameSiteMode.Strict,
+        Path = Ruta,
+        Expires = expira,
+    };
+}

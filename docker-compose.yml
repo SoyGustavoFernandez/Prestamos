@@ -1,0 +1,77 @@
+# SOLO DESARROLLO LOCAL. Todas las contraseñas y claves de este archivo son ficticias y públicas:
+# no sirven ni deben usarse fuera de esta máquina. Producción usa Key Vault y Managed Identity.
+name: prestamos
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${SQL_PASSWORD:-Dev_Only_Passw0rd!}
+    ports:
+      - "127.0.0.1:${SQL_PORT:-14333}:1433"
+    volumes:
+      - sqldata:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:latest
+    command: azurite --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0 --location /data --skipApiVersionCheck
+    ports:
+      - "127.0.0.1:10000:10000"
+      - "127.0.0.1:10001:10001"
+      - "127.0.0.1:10002:10002"
+    volumes:
+      - azuritedata:/data
+
+  api:
+    build:
+      context: .
+      dockerfile: src/Prestamos.Api/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Prestamos: "Server=sqlserver;Database=Prestamos;User Id=sa;Password=${SQL_PASSWORD:-Dev_Only_Passw0rd!};TrustServerCertificate=True"
+      Jwt__Key: ${JWT_KEY:-DEV-ONLY-jwt-signing-key-not-for-production-0123456789}
+      Auth__RefreshCookieSecure: "false"
+      Database__MigrateOnStartup: "true"
+      Seed__Enabled: "true"
+      RateLimiting__AuthPorMinuto: ${AUTH_RATE_LIMIT:-60}
+      Storage__Provider: AzureBlob
+      # Cuenta y clave públicas del emulador Azurite (documentadas por Microsoft).
+      Storage__ConnectionString: "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUsEcXMuTUTvYbNr6XjjsdfqsZ6pKNfOKySvcIY68kHJJtfl5OCbw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;"
+      ForwardedHeaders__Enabled: "true"
+      ForwardedHeaders__KnownNetworks__0: 172.16.0.0/12
+      ForwardedHeaders__KnownNetworks__1: 192.168.0.0/16
+    ports:
+      - "127.0.0.1:5180:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      azurite:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '200 OK' <&3"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  web:
+    build:
+      context: ./web
+      dockerfile: prestamos-web.Dockerfile
+    ports:
+      - "127.0.0.1:4280:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  sqldata:
+  azuritedata:

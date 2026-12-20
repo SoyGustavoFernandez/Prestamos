@@ -1,0 +1,44 @@
+@use '@angular/material' as mat;
+
+html {
+  height: 100%;
+  @include mat.theme(
+    (
+      color: (
+        theme-type: light,
+        primary: mat.$azure-palette,
+        tertiary: mat.$blue-palette,
+      ),
+      typography: (
+        plain-family: 'system-ui, Roboto, sans-serif',
+        brand-family: 'system-ui, Roboto, sans-serif',
+      ),
+      density: 0,
+    )
+  );
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:root {
+  // Colores de estado (docs/03 §4): úselos siempre con texto o ícono. Contraste AA sobre blanco.
+  --estado-vencido: #b3261e;
+  --estado-hoy: #8a5000;
+  --estado-proximo: #0b57d0;
+  --estado-pagado: #146c2e;
+  // Breakpoints: celular < 600px, tablet 600-1023px, escritorio >= 1024px.
+  --objetivo-tactil: 44px;
+}
+
+body {
+  color-scheme: light;
+  background-color: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+  margin: 0;
+  height: 100%;
+}

@@ -1,0 +1,53 @@
+using Azure.Storage.Blobs;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Prestamos.Application.Abstractions;
+using Prestamos.Application.Auth;
+using Prestamos.Infrastructure.Identity;
+using Prestamos.Infrastructure.Persistence;
+using Prestamos.Infrastructure.Storage;
+
+namespace Prestamos.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddSingleton(TimeProvider.System);
+        services.AddScoped<ITenantActual, TenantActual>();
+
+        // La configuración se lee al resolver para que las pruebas puedan sobrescribirla.
+        services.AddDbContext<PrestamosDbContext>((sp, options) => options.UseSqlServer(
+            sp.GetRequiredService<IConfiguration>().GetConnectionString("Prestamos")));
+        services.AddScoped<IUnidadDeTrabajo>(sp => sp.GetRequiredService<PrestamosDbContext>());
+
+        services.AddIdentityCore<Usuario>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+                options.Password.RequiredLength = 10;
+                options.Password.RequireNonAlphanumeric = false;
+                options.Lockout.MaxFailedAccessAttempts = 5;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+            })
+            .AddEntityFrameworkStores<PrestamosDbContext>();
+        services.AddScoped<IServicioAutenticacion, ServicioAutenticacion>();
+        services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.Seccion));
+
+        var storage = configuration.GetSection(StorageOptions.Seccion).Get<StorageOptions>() ?? new StorageOptions();
+        services.AddSingleton(storage);
+        if (storage.Provider.Equals("AzureBlob", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddSingleton(_ => new BlobContainerClient(storage.ConnectionString, storage.Container));
+            services.AddScoped<IAlmacenamientoArchivos, AlmacenamientoBlob>();
+        }
+        else
+        {
+            services.AddScoped<IAlmacenamientoArchivos, AlmacenamientoLocal>();
+        }
+
+        services.AddHealthChecks().AddDbContextCheck<PrestamosDbContext>("database", tags: ["ready"]);
+        return services;
+    }
+}

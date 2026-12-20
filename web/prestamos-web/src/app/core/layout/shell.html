@@ -1,0 +1,19 @@
+<a class="saltar" href="#contenido" (click)="$event.preventDefault(); contenido.focus()">
+  Saltar al contenido
+</a>
+<nav aria-label="Principal">
+  @for (seccion of secciones; track seccion.ruta) {
+    <a
+      [routerLink]="seccion.ruta"
+      routerLinkActive="activo"
+      ariaCurrentWhenActive="page"
+      [routerLinkActiveOptions]="{ exact: seccion.ruta === '/' }"
+    >
+      <mat-icon aria-hidden="true">{{ seccion.icono }}</mat-icon>
+      <span>{{ seccion.texto }}</span>
+    </a>
+  }
+</nav>
+<main #contenido id="contenido" tabindex="-1">
+  <router-outlet />
+</main>
