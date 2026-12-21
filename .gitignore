@@ -34,3 +34,8 @@ App_Data/
 .idea/
 Thumbs.db
 .DS_Store
+
+# E2E (salidas y archivos temporales)
+tests/e2e/resultados/
+tests/e2e/.auth/
+*.tmp.mjs
