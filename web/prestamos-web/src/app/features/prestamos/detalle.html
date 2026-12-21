@@ -55,7 +55,7 @@
 
     <section aria-labelledby="titulo-cuotas">
       <h2 id="titulo-cuotas">Cronograma</h2>
-      <table class="tabla">
+      <table class="tabla compacta">
         <thead>
           <tr><th>N.º</th><th>Vence</th><th>Monto</th><th>Capital</th><th>Interés</th><th>Saldo</th><th>Estado</th><th>Acciones</th></tr>
         </thead>
@@ -91,7 +91,7 @@
     <section aria-labelledby="titulo-pagos">
       <h2 id="titulo-pagos">Pagos</h2>
       @if (p.pagos.length) {
-        <table class="tabla">
+        <table class="tabla compacta">
           <thead><tr><th>Fecha</th><th>Monto</th><th>Medio</th><th>Tipo</th><th>Aplicado a</th><th>Detalle</th><th>Acciones</th></tr></thead>
           <tbody>
             @for (g of p.pagos; track g.id) {

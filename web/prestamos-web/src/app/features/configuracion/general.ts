@@ -46,6 +46,22 @@ const tasa = (valor: number | null) =>
   selector: 'app-config-general',
   imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatIconModule, MatInputModule, MatSelectModule, Aviso, EstadoCarga],
   templateUrl: './general.html',
+  styles: `
+    .tasa {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+
+      mat-form-field {
+        flex: 1;
+        min-width: 0;
+      }
+
+      button {
+        margin-top: 4px;
+      }
+    }
+  `,
 })
 export class ConfigGeneral {
   private readonly api = inject(ApiService);

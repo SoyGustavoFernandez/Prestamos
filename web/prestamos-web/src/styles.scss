@@ -241,6 +241,17 @@ p {
     td {
       border-bottom: 1px solid var(--mat-sys-outline-variant);
     }
+
+    // La clase global .acciones es flex: en una celda rompería la fila de la tabla.
+    td.acciones {
+      display: table-cell;
+
+      > * {
+        display: inline-flex;
+        vertical-align: middle;
+        margin-right: 8px;
+      }
+    }
   }
 }
 
@@ -293,8 +304,75 @@ p {
   }
 }
 
+// Tarjetas compactas (listados largos): etiqueta sobre el valor, en dos o tres columnas.
+@media (max-width: 1023.98px) {
+  .tabla.compacta {
+    tr {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-content: start;
+    }
+
+    td {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0;
+      text-align: left;
+
+      &.principal,
+      &.acciones {
+        grid-column: 1 / -1;
+      }
+
+      &.principal::before {
+        display: none;
+      }
+
+      &.acciones {
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+      }
+
+      &:empty {
+        display: none;
+      }
+    }
+  }
+}
+
 @media (min-width: 600px) and (max-width: 1023.98px) {
   .tabla tbody {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+// Foco visible por teclado (WCAG 2.4.7): Material solo tiñe levemente el control. Los campos de texto y
+// selects ya lo muestran con el borde de su caja.
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+[tabindex]:not(mat-select):focus-visible {
+  outline: 3px solid var(--mat-sys-primary) !important;
+  outline-offset: 2px;
+}
+
+.mat-calendar-body-cell:focus-visible,
+nav a:focus-visible {
+  outline-offset: -3px !important;
+}
+
+// Un ícono junto a texto largo no debe encogerse y quedar cortado.
+.mat-icon {
+  flex-shrink: 0;
+}
+
+// Calendario emergente: días de al menos 44px (7 columnas), también a 320px.
+.mat-datepicker-content .mat-calendar {
+  width: min(336px, 100vw - 8px) !important;
+  height: auto !important;
+
+  .mat-calendar-content {
+    padding: 0 2px 8px;
   }
 }

@@ -18,7 +18,7 @@ import { MonedaPipe } from '../../shared/pipes/moneda.pipe';
           <div data-testid="previa-ultima-cuota"><dt>Última cuota</dt><dd>{{ c.montoUltimaCuota | moneda }}</dd></div>
           <div data-testid="previa-efectivo"><dt>Efectivo a entregar</dt><dd>{{ c.efectivoEntregado | moneda }}</dd></div>
         </dl>
-        <table class="tabla">
+        <table class="tabla compacta">
           <thead><tr><th>N.º</th><th>Vence</th><th>Capital</th><th>Interés</th><th>Monto</th></tr></thead>
           <tbody>
             @for (q of c.cuotas; track q.numero) {

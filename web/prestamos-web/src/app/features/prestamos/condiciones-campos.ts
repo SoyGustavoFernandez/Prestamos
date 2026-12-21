@@ -1,6 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
-import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatDatepicker, MatDatepickerInput, MatDatepickerToggle } from '@angular/material/datepicker';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 
@@ -12,7 +12,7 @@ import { FormCondiciones } from './condiciones';
 
 @Component({
   selector: 'app-condiciones-campos',
-  imports: [ReactiveFormsModule, MatDatepickerModule, MatInputModule, MatSelectModule],
+  imports: [ReactiveFormsModule, MatDatepicker, MatDatepickerInput, MatDatepickerToggle, MatInputModule, MatSelectModule],
   template: `
     <div class="formulario" [formGroup]="form()">
       <mat-form-field>

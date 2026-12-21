@@ -10,7 +10,7 @@ import { Estado } from '../../shared/ui';
   selector: 'app-prestamos-tabla',
   imports: [RouterLink, FechaPipe, MonedaPipe, Estado],
   template: `
-    <table class="tabla">
+    <table class="tabla compacta">
       <thead>
         <tr>
           <th>Código</th><th>Cliente</th><th>Modalidad</th><th>Entrega</th><th>Total</th>

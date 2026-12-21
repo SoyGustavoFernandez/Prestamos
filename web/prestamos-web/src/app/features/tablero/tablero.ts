@@ -32,14 +32,14 @@ import { Estado, EstadoCarga } from '../../shared/ui';
           <section [attr.data-testid]="'seccion-' + s.id" [attr.aria-labelledby]="'titulo-' + s.id">
             <h2 [id]="'titulo-' + s.id">{{ s.titulo }} ({{ s.items.length }})</h2>
             @if (s.items.length) {
-              <table class="tabla">
+              <table class="tabla compacta">
                 <thead>
                   <tr><th>Cliente</th><th>Cuota</th><th>Vence</th><th>Monto</th><th>Saldo</th><th>Estado</th><th>Acciones</th></tr>
                 </thead>
                 <tbody>
                   @for (i of s.items; track i.cuotaId) {
                     <tr data-testid="cobro">
-                      <td data-label="Cliente">
+                      <td data-label="Cliente" class="principal">
                         <a class="enlace" [routerLink]="['/prestamos', i.prestamoId]" data-testid="cobro-cliente">{{ i.clienteNombre }}</a>
                       </td>
                       <td data-label="Cuota" class="num">{{ i.numeroCuota }}/{{ i.totalCuotas }}</td>

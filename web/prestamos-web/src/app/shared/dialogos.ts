@@ -1,7 +1,7 @@
 import { Component, inject, Injectable } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatDatepicker, MatDatepickerInput, MatDatepickerToggle } from '@angular/material/datepicker';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatInputModule } from '@angular/material/input';
 import { firstValueFrom } from 'rxjs';
@@ -26,7 +26,7 @@ export interface Respuesta {
 
 @Component({
   selector: 'app-dialogo',
-  imports: [ReactiveFormsModule, MatButtonModule, MatDatepickerModule, MatDialogModule, MatInputModule],
+  imports: [ReactiveFormsModule, MatButtonModule, MatDatepicker, MatDatepickerInput, MatDatepickerToggle, MatDialogModule, MatInputModule],
   template: `
     <h2 mat-dialog-title>{{ datos.titulo }}</h2>
     <form [formGroup]="form" (ngSubmit)="aceptar()">

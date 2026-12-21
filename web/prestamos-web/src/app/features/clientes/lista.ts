@@ -41,14 +41,14 @@ import { Estado, EstadoCarga, Paginador } from '../../shared/ui';
       <app-estado-carga [cargando]="lista.cargando()" [error]="lista.error()" (reintentar)="lista.recargar()" />
       @if (lista.datos(); as r) {
         @if (r.items.length) {
-          <table class="tabla">
+          <table class="tabla compacta">
             <thead>
               <tr><th>Cliente</th><th>DNI</th><th>Teléfono</th><th>Préstamos vigentes</th><th>Saldo</th><th>Situación</th></tr>
             </thead>
             <tbody>
               @for (c of r.items; track c.id) {
                 <tr data-testid="cliente-fila">
-                  <td data-label="Cliente"><a class="enlace" [routerLink]="['/clientes', c.id]" data-testid="cliente-enlace">{{ c.nombreCompleto }}</a></td>
+                  <td data-label="Cliente" class="principal"><a class="enlace" [routerLink]="['/clientes', c.id]" data-testid="cliente-enlace">{{ c.nombreCompleto }}</a></td>
                   <td data-label="DNI">{{ c.dni ?? '—' }}</td>
                   <td data-label="Teléfono">{{ c.telefono }}</td>
                   <td data-label="Préstamos vigentes">{{ c.prestamosVigentes }}</td>

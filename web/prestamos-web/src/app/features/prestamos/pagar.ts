@@ -2,7 +2,7 @@ import { Component, inject, input, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatDatepicker, MatDatepickerInput, MatDatepickerToggle } from '@angular/material/datepicker';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
@@ -22,7 +22,7 @@ import { operacion } from './operacion';
 
 @Component({
   selector: 'app-pagar',
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatDatepickerModule, MatInputModule, MatSelectModule, FechaPipe, MonedaPipe, Aviso, Estado, EstadoCarga],
+  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatDatepicker, MatDatepickerInput, MatDatepickerToggle, MatInputModule, MatSelectModule, FechaPipe, MonedaPipe, Aviso, Estado, EstadoCarga],
   template: `
     <div class="pagina estrecha">
       <h1>Registrar pago</h1>

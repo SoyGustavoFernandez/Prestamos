@@ -40,12 +40,14 @@ import { Aviso, EstadoCarga } from '../../shared/ui';
         </div>
         <section class="tarjeta">
           <h2>Marcadores (toque para insertar)</h2>
-          @for (m of p.marcadores; track m.marcador) {
-            <div class="acciones">
-              <button mat-stroked-button type="button" (click)="insertar(area, m.marcador)">{{ m.marcador }}</button>
-              <span>{{ m.descripcion }}</span>
-            </div>
-          }
+          <ul class="marcadores">
+            @for (m of p.marcadores; track m.marcador) {
+              <li>
+                <button mat-stroked-button type="button" (click)="insertar(area, m.marcador)">{{ m.marcador }}</button>
+                <span>{{ m.descripcion }}</span>
+              </li>
+            }
+          </ul>
         </section>
         <section class="tarjeta">
           <h2>Versiones</h2>
@@ -57,6 +59,29 @@ import { Aviso, EstadoCarga } from '../../shared/ui';
         </section>
       }
     </div>
+  `,
+  styles: `
+    .marcadores {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+      gap: 12px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+
+      li {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        min-width: 0;
+      }
+
+      button {
+        max-width: 100%;
+        height: auto;
+        overflow-wrap: anywhere;
+      }
+    }
   `,
 })
 export class ConfigContrato {
