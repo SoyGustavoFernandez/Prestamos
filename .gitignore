@@ -39,3 +39,6 @@ Thumbs.db
 tests/e2e/resultados/
 tests/e2e/.auth/
 *.tmp.mjs
+
+# Copias de seguridad locales (contienen datos del usuario)
+backups/
