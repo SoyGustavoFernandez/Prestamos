@@ -30,19 +30,19 @@ git push origin HEAD:uat
 
 ## Preparación única
 
-1. Crear en GitHub, con la cuenta `soygustavofernandez`, el repositorio **privado** `prestamos`, vacío.
+1. Crear en GitHub, con la cuenta `soygustavofernandez`, el repositorio `Prestamos`, vacío. Hoy es **público**.
 2. Subir las ramas:
 
    ```powershell
-   git remote add origin git@github.com-personal:SoyGustavoFernandez/prestamos.git
+   git remote add origin git@github.com-personal:SoyGustavoFernandez/Prestamos.git
    ```
 
    ```powershell
    git push -u origin main feature/mvp
    ```
 
-3. Crear un token para que Azure descargue la imagen: GitHub → Settings → Developer settings → Personal access tokens → **Tokens (classic)** → solo el permiso `read:packages`.
-4. Guardarlo en el repositorio: Settings → Secrets and variables → Actions → New repository secret, nombre `GHCR_TOKEN`.
+3. Solo si el repositorio y la imagen pasan a ser privados: crear un token para que Azure la descargue: GitHub → Settings → Developer settings → Personal access tokens → **Tokens (classic)** → solo el permiso `read:packages`.
+4. En ese caso, guardarlo en el repositorio: Settings → Secrets and variables → Actions → New repository secret, nombre `GHCR_TOKEN`.
 5. Publicar con el push a `uat`.
 6. Si *Log in to Azure* falla por el *subject*, copiar el que muestra el aviso "OIDC subject" del workflow y ejecutar:
 
