@@ -90,6 +90,13 @@ public static class ApiSetup
             app.UseHttpsRedirection();
         }
 
+        var sirveWeb = AplicacionWeb.Incluida(app.Environment);
+        if (sirveWeb)
+        {
+            app.UseDefaultFiles();
+            app.UseStaticFiles();
+        }
+
         app.UseRouting();
         app.UseRateLimiter();
         app.UseAuthentication();
@@ -106,6 +113,11 @@ public static class ApiSetup
         }
 
         app.MapEndpointModules(app.MapGroup("/api/v1"));
+
+        if (sirveWeb)
+        {
+            app.MapAplicacionWeb();
+        }
     }
 
     private static void AddAutenticacion(IServiceCollection services)

@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Prestamos.Application.Abstractions;
 using Prestamos.Infrastructure.Identity;
 using Serilog.Context;
@@ -26,19 +27,34 @@ internal sealed class CorrelationIdMiddleware(RequestDelegate next)
     }
 }
 
-internal sealed class SecurityHeadersMiddleware(RequestDelegate next)
+internal sealed partial class SecurityHeadersMiddleware(RequestDelegate next, IWebHostEnvironment entorno)
 {
+    // La misma política que web/nginx.conf aplica a la aplicación Angular.
+    private const string CspWeb =
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+        + "font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; "
+        + "base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+
+    private readonly bool _sirveWeb = AplicacionWeb.Incluida(entorno);
+
+    [GeneratedRegex(@"-[A-Z0-9]{8}\.(js|css|woff2)$")]
+    private static partial Regex ArchivoConHash();
+
     public Task InvokeAsync(HttpContext context)
     {
         context.Response.OnStarting(() =>
         {
             var headers = context.Response.Headers;
+            var ruta = context.Request.Path;
+            var esWeb = _sirveWeb && !AplicacionWeb.EsRutaDeApi(ruta);
             headers.XContentTypeOptions = "nosniff";
             headers.XFrameOptions = "DENY";
             headers["Referrer-Policy"] = "no-referrer";
             headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
-            headers.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
-            headers.CacheControl = "no-store";
+            headers.ContentSecurityPolicy = esWeb ? CspWeb : "default-src 'none'; frame-ancestors 'none'";
+            headers.CacheControl = !esWeb ? "no-store"
+                : ArchivoConHash().IsMatch(ruta.Value ?? string.Empty) ? "public, max-age=31536000, immutable"
+                : "no-cache";
             return Task.CompletedTask;
         });
         return next(context);

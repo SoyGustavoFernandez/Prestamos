@@ -1,0 +1,94 @@
+name: Deploy UAT
+
+# Publica el ambiente de pruebas: ejecuta la CI, sube la imagen a ghcr.io y actualiza la Container App.
+# Se dispara al hacer push a la rama `uat`. Ver docs/despliegue-uat.md.
+on:
+  push:
+    branches: [uat]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-uat
+  cancel-in-progress: false
+
+env:
+  RESOURCE_GROUP: rg-prestamos-uat
+  APP_NAME: ca-prestamos
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: Build and push the image
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.name.outputs.image }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - id: name
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@b5ca514318bd6ebac0fb2aedd5d36ec1b5c232a2 # v3.10.0
+      - uses: docker/login-action@74a5d142397b4f367a81961eba4e8cd7edddf772 # v3.4.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@471d1dc4e07e5cdedd4c2171150001c434f0b7a4 # v6.15.0
+        with:
+          context: .
+          file: src/Prestamos.Api/Dockerfile.publicar
+          push: true
+          tags: ${{ steps.name.outputs.image }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy to UAT
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+      IMAGE: ${{ needs.publish.outputs.image }}
+    steps:
+      # Lo que Azure debe aceptar (infra/setup-uat.ps1 -Subject). Son identificadores, no un token.
+      - name: Show the OIDC subject
+        run: echo "::notice title=OIDC subject::repo:${GITHUB_REPOSITORY_OWNER}@${{ github.repository_owner_id }}/${{ github.event.repository.name }}@${{ github.repository_id }}:ref:${GITHUB_REF}"
+
+      - name: Check the registry token
+        if: env.GHCR_TOKEN == ''
+        run: |
+          echo "::error title=Falta un secreto::Añade el secreto GHCR_TOKEN (token con read:packages). Ver docs/despliegue-uat.md."
+          exit 1
+
+      - name: Log in to Azure
+        uses: azure/login@a457da9ea143d694b1b9c7c869ebb04ebe844ef5 # v2.3.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID || '11c75d6c-d87f-4bfa-8547-92c91e9b450b' }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID || 'c4a66c34-2bb7-451f-8be1-b2c26a430158' }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID || '7be37ef8-b0a2-4498-9f97-dae402943c21' }}
+
+      - name: Deploy
+        run: |
+          az extension add --name containerapp --yes --only-show-errors
+          az containerapp registry set --resource-group "$RESOURCE_GROUP" --name "$APP_NAME" --server ghcr.io --username "$GITHUB_REPOSITORY_OWNER" --password "$GHCR_TOKEN" --output none
+          az containerapp update --resource-group "$RESOURCE_GROUP" --name "$APP_NAME" --image "$IMAGE" --output none
+
+      # La base gratuita se pausa sola: la primera comprobación puede tardar un par de minutos.
+      - name: Check health
+        run: |
+          fqdn=$(az containerapp show --resource-group "$RESOURCE_GROUP" --name "$APP_NAME" --query properties.configuration.ingress.fqdn --output tsv)
+          for url in "https://$fqdn/health/ready" "https://$fqdn/"; do
+            curl --fail --silent --show-error --output /dev/null --retry 18 --retry-delay 10 --retry-all-errors --max-time 120 "$url"
+          done
+          echo "::notice title=Publicado::https://$fqdn"
