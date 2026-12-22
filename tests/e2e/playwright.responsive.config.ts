@@ -1,5 +1,8 @@
 import { defineConfig } from '@playwright/test';
 
+// Navegadores en node_modules (ver instalar-navegadores.mjs); los workers heredan la variable.
+process.env.PLAYWRIGHT_BROWSERS_PATH ??= '0';
+
 /** Revisión UX/responsive: un proyecto por viewport (docs/03 §4 + 320 px). Un solo worker: la sesión usa un refresh token rotativo. */
 export const viewports = [
   { name: '320x640', width: 320, height: 640 },

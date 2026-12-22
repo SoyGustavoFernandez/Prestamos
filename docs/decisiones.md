@@ -36,3 +36,4 @@
 | 20/12/2026 | D-B04 Los errores de validación omiten el prefijo `datos.` de los comandos: `errors` usa los nombres del contrato (`capital`, `dni`, …) | Prefijo del comando | Contrato §3. |
 | 20/12/2026 | D-B05 `datetime` se serializa en UTC con sufijo `Z`; `GET /prestamos` ordena por `fechaEntrega` desc y luego código desc | Offset local | Contrato §1. |
 | 20/12/2026 | D-B06 Archivos: `413 archivo_muy_grande` por encima de 10 MB; `415 tipo_no_permitido` si los *magic bytes* no son PDF/JPG/PNG/WEBP (se ignora el Content-Type declarado y el nombre) | Confiar en el Content-Type | Arquitectura §5. |
+| 21/12/2026 | D-UX01 El manifest de la PWA usa `orientation: any`; en celular y tablet los listados largos son tarjetas compactas de dos columnas | `portrait`; tarjetas de una columna | La app se usa también en tablet y escritorio; docs/03 §4. |

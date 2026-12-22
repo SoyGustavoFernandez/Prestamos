@@ -1,0 +1,16 @@
+{
+  "name": "prestamos-e2e",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "browsers": "node instalar-navegadores.mjs",
+    "test": "playwright test",
+    "test:responsive": "playwright test -c playwright.responsive.config.ts"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.0",
+    "@playwright/test": "1.66.1",
+    "@types/node": "^20.0.0",
+    "typescript": "~5.9.2"
+  }
+}

@@ -44,7 +44,7 @@ services:
       RateLimiting__AuthPorMinuto: ${AUTH_RATE_LIMIT:-60}
       Storage__Provider: AzureBlob
       # Cuenta y clave públicas del emulador Azurite (documentadas por Microsoft).
-      Storage__ConnectionString: "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUsEcXMuTUTvYbNr6XjjsdfqsZ6pKNfOKySvcIY68kHJJtfl5OCbw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;"
+      Storage__ConnectionString: "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;"
       ForwardedHeaders__Enabled: "true"
       ForwardedHeaders__KnownNetworks__0: 172.16.0.0/12
       ForwardedHeaders__KnownNetworks__1: 192.168.0.0/16

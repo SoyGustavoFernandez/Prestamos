@@ -87,8 +87,12 @@ public class SemillaTests(ApiFixture fixture) : IClassFixture<ApiFixture>
     }
 }
 
+/// <summary>Sin paralelismo: la medición no debe competir con las demás colecciones ni con sus contenedores.</summary>
+[CollectionDefinition("rendimiento", DisableParallelization = true)]
+public sealed class RendimientoCollection : ICollectionFixture<ApiFixture>;
+
 /// <summary>Rendimiento (RNF): el tablero con 1000 préstamos activos responde en menos de 1,5 s.</summary>
-[Collection("api")]
+[Collection("rendimiento")]
 public class RendimientoTests(ApiFixture fixture)
 {
     [Fact]
