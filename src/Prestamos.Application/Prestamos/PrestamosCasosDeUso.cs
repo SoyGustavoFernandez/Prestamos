@@ -55,6 +55,15 @@ internal class CondicionesValidator<T> : AbstractValidator<T>
             .WithMessage("El monto de cuota solo se puede indicar con total manual.")
             .Must(m => m is null || m <= ImporteMaximo).WithMessage("El monto es demasiado grande.");
 
+        When(x => x.FormaPagoCapital == FormaPagoCapital.AlFinal, () =>
+        {
+            RuleFor(x => x.FormaPagoCapital)
+                .Must((x, _) => x.Modalidad == Modalidad.Mensual).WithMessage("Pagar el capital al final solo se permite en la modalidad mensual.")
+                .Must((x, _) => x.TipoInteres == TipoInteres.Tasa).WithMessage("Pagar el capital al final exige interés por tasa (mensual).");
+            RuleFor(x => x.NumeroCuotas).GreaterThanOrEqualTo(2)
+                .WithMessage("Para pagar el capital al final se necesitan al menos 2 cuotas.");
+        });
+
         RuleFor(x => x.NumeroCuotas).InclusiveBetween(1, Cronograma.CuotasMaximas)
             .WithMessage("Debe estar entre 1 y 730.");
         When(x => x.Modalidad == Modalidad.FechaLibre, () =>

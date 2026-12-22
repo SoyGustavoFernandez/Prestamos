@@ -68,6 +68,7 @@ Todas las entidades persistidas tienen `TenantId` (salvo `Tenant`), `Id` (GUID v
 | Modalidad | enum | Diario, Semanal, Mensual, FechaLibre |
 | ReglaMensual | enum? | DiaFijo, FinDeMes (solo Mensual) |
 | DiaPagoMensual | int? | 1–31 (si DiaFijo) |
+| FormaPagoCapital | enum | Repartido (defecto), AlFinal (RN-15: solo Mensual con Tasa y N ≥ 2; la tasa es mensual) |
 | NumeroCuotas | int | FechaLibre = 1 |
 | MontoCuotaManual | decimal? | Opcional |
 | PasoRedondeoAplicado | decimal | Snapshot de la configuración |
@@ -211,6 +212,15 @@ capital/interés por cuota:
   capital_i = round2(monto_i × ratio) para i < n; capital_n = capital − Σ capital_i
   interes_i = monto_i − capital_i
 ```
+Capital al final (RN-15), en lugar de total, base, última y reparto anteriores:
+
+```
+interes   = ceilToStep(capital × tasa, paso)      // tasa mensual
+capital_i = 0 para i < n; capital_n = capital
+monto_i   = capital_i + interes
+total     = capital + interes × n
+```
+
 `ceilToStep(x, paso) = ceil(x / paso) × paso` usando aritmética `decimal`.
 
 ### 4.2 Aplicar pago

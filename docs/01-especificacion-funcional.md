@@ -80,7 +80,7 @@ Un prestamista independiente presta dinero a muchas personas con distintas modal
 
 ### RN-03 Interés
 Tres formas de definir el total al crear un préstamo:
-1. **Tasa del tenant:** el tenant configura sus tasas disponibles (por defecto 10%, 15%, 20%). Total = Capital × (1 + tasa). Interés simple sobre el total, sin importar el plazo.
+1. **Tasa del tenant:** el tenant configura sus tasas disponibles (por defecto 10%, 15%, 20%). Total = Capital × (1 + tasa). Interés simple sobre el total, sin importar el plazo (salvo capital al final, RN-15).
 2. **Sin interés:** tasa 0%. Total = Capital.
 3. **Manual:** el usuario escribe el total (y opcionalmente el monto de cuota). Interés = Total − Capital.
 
@@ -150,6 +150,15 @@ Tres formas de definir el total al crear un préstamo:
 
 ### RN-14 Auditoría
 - Se audita: creación y anulación de préstamos y pagos, prórrogas, renovaciones, corrección de fechas y cambios de configuración.
+
+### RN-15 Capital al final (solo interés cada mes)
+- Las condiciones del préstamo indican la **forma de pago del capital**: **repartido** en las cuotas (por defecto, RN-04 y RN-05) o **al final**. Es independiente de la modalidad como campo.
+- "Al final" solo se permite con modalidad **Mensual** (día fijo o fin de mes), interés por **Tasa** mayor que 0 y **N ≥ 2**. En ese caso la tasa es **mensual** y se aplica sobre el capital.
+- Interés de cada cuota = Capital × tasa, redondeado hacia arriba al paso de redondeo del tenant.
+- Cuotas 1 a N−1: solo interés (capital 0). Cuota N: el mismo interés más todo el capital. Total = Capital + interés × N. No hay monto de cuota manual.
+- Pagos (RN-06), anulación, atraso (RN-07) y renovación (RN-09: se descuenta todo lo pendiente) siguen las mismas reglas. No hay prórroga: no es pago único.
+- Como excepción a RN-03, el interés depende del plazo.
+- Ejemplo: S/ 100 al 20 % mensual a 3 meses → S/ 20, S/ 20 y S/ 120 (total S/ 160).
 
 ## 5. Historias de usuario (MVP)
 

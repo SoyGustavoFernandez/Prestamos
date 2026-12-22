@@ -16,6 +16,7 @@ Fuente única para backend y frontend. Si algo cambia, se cambia primero aquí. 
 | `Modalidad` | `Diario`, `Semanal`, `Mensual`, `FechaLibre` |
 | `ReglaMensual` | `DiaFijo`, `FinDeMes` |
 | `TipoInteres` | `Tasa`, `SinInteres`, `Manual` |
+| `FormaPagoCapital` | `Repartido`, `AlFinal` |
 | `EstadoPrestamo` | `Activo`, `Prorrogado`, `Cancelado`, `Renovado`, `Anulado` |
 | `EstadoCuota` | `Pendiente`, `Parcial`, `Pagada`, `Prorrogada`, `Anulada` |
 | `MedioPago` | `Efectivo`, `Yape`, `Plin`, `Transferencia`, `Otro`, `LiquidacionRenovacion` (solo lo asigna el servidor) |
@@ -171,11 +172,14 @@ No existe borrado de clientes: solo desactivar/activar (RN-13).
 | `diaPagoMensual` | int? | 1–31, obligatorio si `DiaFijo`; si no, `null` |
 | `numeroCuotas` | int | 1–730; `FechaLibre` = 1 |
 | `montoCuotaManual` | money? | > 0; opcional y solo con `Manual`; si no, `null` |
+| `formaPagoCapital` | FormaPagoCapital? | opcional; `null` u omitido = `Repartido`. `AlFinal` (RN-15) solo con `Mensual`, `Tasa` y `numeroCuotas` ≥ 2; si no, `400 validacion` en `formaPagoCapital` o `numeroCuotas` |
 | `fechaEntrega` | date | no futura (≤ hoy del tenant) |
 | `fechaPrimeraCuota` | date? | `FechaLibre`: obligatoria y > `fechaEntrega`. Resto: ≥ `fechaEntrega`; `null` = valor por defecto (RN-02) |
 | `notas` | string? | ≤1000 |
 
 En `Mensual` el servidor ajusta `fechaPrimeraCuota` al día fijo / fin de mes **del mismo mes** de la fecha enviada y devuelve la fecha efectiva. Defecto mensual: la regla aplicada al mes siguiente al de `fechaEntrega`.
+
+Con `formaPagoCapital` = `AlFinal`, `tasaInteres` es la tasa **por mes**: cada cuota lleva interés = capital × tasa (redondeado hacia arriba al paso) y la última además todo el capital; `montoCuota` es el interés mensual y `montoUltimaCuota` interés + capital. En los marcadores del contrato, `{{Prestamo.TasaInteres}}` dice `20% mensual`, `{{Prestamo.Modalidad}}` `Mensual (solo interés; capital al final)` y `{{Prestamo.MontoCuota}}` `20.00 (la última, S/ 120.00)`.
 
 `CronogramaPreview` = `{ capital: money, interesTotal: money, total: money, pasoRedondeo: number, numeroCuotas: int, montoCuota: money, montoUltimaCuota: money, fechaPrimeraCuota: date, fechaUltimaCuota: date, efectivoEntregado: money, esPagoUnico: bool, cuotas: [{ numero: int, fechaVencimiento: date, monto: money, montoCapital: money, montoInteres: money }] }`
 
@@ -189,7 +193,7 @@ En `Mensual` el servidor ajusta `fechaPrimeraCuota` al día fijo / fin de mes **
 id, codigo, version: string, estado: EstadoPrestamo, creadoEn: datetime
 cliente: { id, nombreCompleto, dni?, telefono }
 capital, tipoInteres, tasaInteres?, interesTotal, total
-modalidad, reglaMensual?, diaPagoMensual?, numeroCuotas (originales), totalCuotas (= mayor número de cuota no anulada)
+modalidad, reglaMensual?, diaPagoMensual?, formaPagoCapital: FormaPagoCapital, numeroCuotas (originales), totalCuotas (= mayor número de cuota no anulada)
 montoCuotaManual?, pasoRedondeo, fechaEntrega, fechaPrimeraCuota, efectivoEntregado, notas?
 numeroProrrogas: int, esPagoUnico: bool (FechaLibre, o Mensual con numeroCuotas = 1; solo estos admiten prórroga), prestamoOrigenId?, prestamoRenovacionId?
 saldoPendiente, capitalPendiente, interesPendiente, totalPagado, interesCobrado: money

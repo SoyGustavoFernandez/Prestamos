@@ -14,6 +14,13 @@ public enum ReglaMensual
     FinDeMes,
 }
 
+/// <summary>Cómo se devuelve el capital: repartido en las cuotas o todo en la última (RN-15).</summary>
+public enum FormaPagoCapital
+{
+    Repartido,
+    AlFinal,
+}
+
 public enum TipoInteres
 {
     Tasa,

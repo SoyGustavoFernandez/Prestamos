@@ -36,6 +36,7 @@ internal sealed class PrestamoConfiguration : IEntityTypeConfiguration<Prestamo>
         b.Property(x => x.Id).ValueGeneratedNever();
         b.Property(x => x.Codigo).HasMaxLength(20).IsUnicode(false);
         b.Property(x => x.TasaInteres).HasPrecision(5, 4);
+        b.Property(x => x.FormaPagoCapital).HasDefaultValue(FormaPagoCapital.Repartido);
         b.Property(x => x.Notas).HasMaxLength(1000);
         b.Property(x => x.RowVersion).IsRowVersion();
         b.Ignore(x => x.EstaVigente);

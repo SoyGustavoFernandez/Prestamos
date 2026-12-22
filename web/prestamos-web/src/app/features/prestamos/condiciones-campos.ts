@@ -30,7 +30,7 @@ import { FormCondiciones } from './condiciones';
       </mat-form-field>
       @if (c().tipoInteres.value === 'Tasa') {
         <mat-form-field>
-          <mat-label>Tasa</mat-label>
+          <mat-label>{{ alFinal() ? 'Tasa por mes' : 'Tasa' }}</mat-label>
           <mat-select formControlName="tasaInteres" data-testid="prestamo-tasa" required>
             @for (t of tasas(); track t) { <mat-option [value]="t">{{ porcentaje(t) }} %</mat-option> }
           </mat-select>
@@ -81,6 +81,21 @@ import { FormCondiciones } from './condiciones';
           </mat-form-field>
         }
       }
+      @if (c().formaPagoCapital.enabled) {
+        <mat-form-field class="completo">
+          <mat-label>¿Cómo paga el capital?</mat-label>
+          <mat-select formControlName="formaPagoCapital" data-testid="prestamo-forma-capital">
+            <mat-option value="Repartido">Un poco en cada cuota</mat-option>
+            <mat-option value="AlFinal">Todo al final (cada mes solo interés)</mat-option>
+          </mat-select>
+          <mat-error>{{ error(c().formaPagoCapital) }}</mat-error>
+        </mat-form-field>
+        @if (alFinal()) {
+          <p class="completo" data-testid="prestamo-forma-capital-ayuda">
+            Cada mes paga solo el interés. En la última cuota paga el interés y todo el capital.
+          </p>
+        }
+      }
       <mat-form-field>
         <mat-label>Fecha de entrega</mat-label>
         <input matInput formControlName="fechaEntrega" data-testid="prestamo-fecha-entrega" [matDatepicker]="entrega" [max]="hoy" placeholder="dd/mm/aaaa" />
@@ -109,5 +124,10 @@ export class CondicionesCampos {
   protected readonly c = computed(() => this.form().controls);
   protected readonly error = mensajeError;
   protected readonly porcentaje = aPorcentaje;
+
+  protected alFinal() {
+    const control = this.c().formaPagoCapital;
+    return control.enabled && control.value === 'AlFinal';
+  }
   protected readonly hoy = aFecha(inject(ConfigService).hoy());
 }

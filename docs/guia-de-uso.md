@@ -28,11 +28,23 @@ Al tocar un cliente ve cuánto le debe y sus préstamos. Los clientes no se borr
 2. Escriba el **Capital** (lo que presta).
 3. En **Interés** elija **Tasa** (un porcentaje), **Sin interés** o **Total manual** (usted dice cuánto le devolverán).
 4. En **Modalidad** elija **Diario**, **Semanal**, **Mensual** o **Fecha libre** (un solo pago en la fecha que acuerden).
-5. Complete las cuotas y las fechas.
+5. Complete las cuotas y las fechas. Si es **Mensual** con **Tasa**, elija cómo paga el capital (ver abajo).
 6. Toque **Ver cronograma** y revise las fechas y montos con su cliente.
 7. Toque **Guardar préstamo**.
 
 [Ver la vista previa](capturas/390x844/14-prestamo-nuevo-vista-previa.png)
+
+### Solo interés cada mes y el capital al final
+
+Sirve cuando el cliente le paga solo la ganancia cada mes y devuelve todo lo prestado en el último mes.
+
+1. Elija **Modalidad**: **Mensual**, e **Interés**: **Tasa**. La tasa aquí es **por cada mes**.
+2. Ponga el número de cuotas (2 o más).
+3. En **¿Cómo paga el capital?** elija **Todo al final (cada mes solo interés)**.
+
+Ejemplo: presta S/ 100 al 20 % por mes, a 3 meses. Le pagarán **S/ 20**, **S/ 20** y **S/ 120**. En total, S/ 160.
+
+Si el cliente le paga de más antes del final, lo que sobra adelanta los intereses de los meses siguientes y después el capital. El interés no se rebaja.
 
 ## Cobrar
 

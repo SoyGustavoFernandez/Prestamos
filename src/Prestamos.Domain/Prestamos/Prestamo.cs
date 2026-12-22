@@ -42,6 +42,9 @@ public sealed class Prestamo : EntidadDeTenant
 
     public ReglaMensual? ReglaMensual { get; private set; }
 
+    /// <summary>Con <see cref="Prestamos.FormaPagoCapital.AlFinal"/> la tasa es mensual (RN-15).</summary>
+    public FormaPagoCapital FormaPagoCapital { get; private set; }
+
     public int? DiaPagoMensual { get; private set; }
 
     /// <summary>Cuotas originales; no cambia con las prórrogas (D-F01).</summary>
@@ -140,6 +143,7 @@ public sealed class Prestamo : EntidadDeTenant
             DiaPagoMensual = condiciones.Modalidad == Modalidad.Mensual && condiciones.ReglaMensual == Prestamos.ReglaMensual.DiaFijo
                 ? condiciones.DiaPagoMensual
                 : null,
+            FormaPagoCapital = condiciones.FormaPagoCapital,
             NumeroCuotas = condiciones.NumeroCuotas,
             MontoCuotaManual = condiciones.MontoCuotaManual,
             PasoRedondeoAplicado = condiciones.PasoRedondeo,

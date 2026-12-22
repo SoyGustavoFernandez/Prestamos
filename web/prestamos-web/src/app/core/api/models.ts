@@ -8,6 +8,8 @@ export type FechaHora = string;
 export type Modalidad = 'Diario' | 'Semanal' | 'Mensual' | 'FechaLibre';
 export type ReglaMensual = 'DiaFijo' | 'FinDeMes';
 export type TipoInteres = 'Tasa' | 'SinInteres' | 'Manual';
+/** `AlFinal`: cada mes solo interés y en la última cuota interés más todo el capital (RN-15). */
+export type FormaPagoCapital = 'Repartido' | 'AlFinal';
 export type EstadoPrestamo = 'Activo' | 'Prorrogado' | 'Cancelado' | 'Renovado' | 'Anulado';
 export type EstadoCuota = 'Pendiente' | 'Parcial' | 'Pagada' | 'Prorrogada' | 'Anulada';
 export type MedioPago = 'Efectivo' | 'Yape' | 'Plin' | 'Transferencia' | 'Otro' | 'LiquidacionRenovacion';
@@ -125,6 +127,7 @@ export interface CondicionesPrestamo {
   diaPagoMensual: number | null;
   numeroCuotas: number;
   montoCuotaManual: number | null;
+  formaPagoCapital: FormaPagoCapital;
   fechaEntrega: Fecha;
   fechaPrimeraCuota: Fecha | null;
   notas: string | null;
@@ -235,6 +238,7 @@ export interface PrestamoDetalle {
   modalidad: Modalidad;
   reglaMensual: ReglaMensual | null;
   diaPagoMensual: number | null;
+  formaPagoCapital: FormaPagoCapital;
   numeroCuotas: number;
   totalCuotas: number;
   montoCuotaManual: number | null;

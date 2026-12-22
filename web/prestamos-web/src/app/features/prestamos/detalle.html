@@ -40,7 +40,7 @@
       <div data-testid="resumen-vencido"><dt>Vencido</dt><dd>{{ p.montoVencido | moneda }}</dd></div>
       <div data-testid="resumen-capital"><dt>Capital</dt><dd>{{ p.capital | moneda }}</dd></div>
       <div data-testid="resumen-interes">
-        <dt>Interés @if (p.tasaInteres !== null) { ({{ porcentaje(p.tasaInteres) }} %) }</dt>
+        <dt>Interés @if (p.tasaInteres !== null) { ({{ porcentaje(p.tasaInteres) }} %{{ p.formaPagoCapital === 'AlFinal' ? ' mensual' : '' }}) }</dt>
         <dd>{{ p.interesTotal | moneda }}</dd>
       </div>
       <div data-testid="resumen-total"><dt>Total</dt><dd>{{ p.total | moneda }}</dd></div>
@@ -48,6 +48,9 @@
       <div data-testid="resumen-interes-cobrado"><dt>Interés cobrado</dt><dd>{{ p.interesCobrado | moneda }}</dd></div>
       <div><dt>Entregado en efectivo</dt><dd>{{ p.efectivoEntregado | moneda }}</dd></div>
       <div><dt>Modalidad</dt><dd>{{ p.modalidad === 'FechaLibre' ? 'Fecha libre' : p.modalidad }}</dd></div>
+      @if (p.formaPagoCapital === 'AlFinal') {
+        <div data-testid="resumen-forma-capital"><dt>Forma de pago</dt><dd>Solo interés cada mes; capital al final</dd></div>
+      }
       <div><dt>Fecha de entrega</dt><dd>{{ p.fechaEntrega | fecha }}</dd></div>
       <div data-testid="resumen-prorrogas"><dt>Prórrogas</dt><dd>{{ p.numeroProrrogas }}</dd></div>
     </dl>

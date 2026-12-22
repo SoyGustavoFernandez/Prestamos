@@ -344,7 +344,8 @@ internal sealed class RenovarHandler(
     {
         var huella = Util.Huella("renovacion", r.PrestamoId, r.Nuevo.Capital, r.Nuevo.TipoInteres, r.Nuevo.TasaInteres,
             r.Nuevo.TotalManual, r.Nuevo.Modalidad, r.Nuevo.ReglaMensual, r.Nuevo.DiaPagoMensual, r.Nuevo.NumeroCuotas,
-            r.Nuevo.MontoCuotaManual, r.Nuevo.FechaEntrega, r.Nuevo.FechaPrimeraCuota, r.Nuevo.Notas?.Trim());
+            r.Nuevo.MontoCuotaManual, r.Nuevo.FechaEntrega, r.Nuevo.FechaPrimeraCuota, r.Nuevo.Notas?.Trim(),
+            r.Nuevo.FormaPagoCapital ?? FormaPagoCapital.Repartido);
         if (await ops.BuscarReintentoAsync(r.PrestamoId, r.IdempotencyKey, huella, ct) is { } previo)
         {
             return new(await ResultadoAsync(r.PrestamoId, previo.PrestamoGeneradoId!.Value, ct), true);

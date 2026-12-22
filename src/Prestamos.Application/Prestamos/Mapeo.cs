@@ -34,6 +34,7 @@ internal static class Mapeo
         p.Id, p.Codigo, Util.Version(p.RowVersion), p.Estado, p.CreadoEn,
         new ClientePrestamoDto(cliente.Id, cliente.NombreCompleto, cliente.Dni, cliente.Telefono),
         p.Capital, p.TipoInteres, p.TasaInteres, p.InteresTotal, p.Total, p.Modalidad, p.ReglaMensual, p.DiaPagoMensual,
+        p.FormaPagoCapital,
         p.NumeroCuotas, p.TotalCuotas, p.MontoCuotaManual, p.PasoRedondeoAplicado, p.FechaEntrega, p.FechaPrimeraCuota,
         p.EfectivoEntregado, p.Notas, p.NumeroProrrogas, p.EsPagoUnico, p.PrestamoOrigenId, p.PrestamoRenovacionId,
         p.SaldoPendiente, p.CapitalPendiente, p.InteresPendiente, p.TotalPagado, p.InteresCobrado,
@@ -52,7 +53,8 @@ internal static class Mapeo
         c.TipoInteres == TipoInteres.Tasa ? c.TasaInteres : null,
         c.TipoInteres == TipoInteres.Manual ? c.TotalManual : null,
         c.Modalidad!.Value, c.ReglaMensual, c.DiaPagoMensual, c.NumeroCuotas,
-        c.MontoCuotaManual, c.FechaEntrega, c.FechaPrimeraCuota, pasoRedondeo);
+        c.MontoCuotaManual, c.FechaEntrega, c.FechaPrimeraCuota, pasoRedondeo,
+        c.FormaPagoCapital ?? FormaPagoCapital.Repartido);
 
     public static bool EsPagoUnico(this CondicionesPrestamo c) =>
         c.Modalidad == Modalidad.FechaLibre || (c.Modalidad == Modalidad.Mensual && c.NumeroCuotas == 1);

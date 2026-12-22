@@ -120,6 +120,9 @@ public record CondicionesInput
 
     public decimal? MontoCuotaManual { get; init; }
 
+    /// <summary>Opcional; si se omite, el capital va repartido en las cuotas (RN-15).</summary>
+    public FormaPagoCapital? FormaPagoCapital { get; init; }
+
     public DateOnly FechaEntrega { get; init; }
 
     public DateOnly? FechaPrimeraCuota { get; init; }
@@ -222,6 +225,7 @@ public sealed record PrestamoDetalleDto(
     Modalidad Modalidad,
     ReglaMensual? ReglaMensual,
     int? DiaPagoMensual,
+    FormaPagoCapital FormaPagoCapital,
     int NumeroCuotas,
     int TotalCuotas,
     decimal? MontoCuotaManual,
