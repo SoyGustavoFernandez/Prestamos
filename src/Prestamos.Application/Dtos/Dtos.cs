@@ -166,7 +166,7 @@ public sealed record PrestamoResumenDto(
 
 public sealed record ClientePrestamoDto(Guid Id, string NombreCompleto, string? Dni, string Telefono);
 
-public sealed record AccionesDto(bool PuedeRegistrarPago, bool PuedeProrrogar, bool PuedeRenovar, bool PuedeAnular);
+public sealed record AccionesDto(bool PuedeRegistrarPago, bool PuedeProrrogar, bool PuedeRenovar, bool PuedeAnular, bool PuedeLiquidar);
 
 public sealed record CuotaDto(
     Guid Id,
@@ -178,13 +178,14 @@ public sealed record CuotaDto(
     decimal MontoInteres,
     decimal PagadoCapital,
     decimal PagadoInteres,
+    decimal InteresCondonado,
     decimal Saldo,
     EstadoCuota Estado,
     DateOnly? FechaPagoCompleto,
     bool Vencida,
     int DiasAtraso);
 
-public sealed record AplicacionDto(Guid CuotaId, int NumeroCuota, decimal MontoInteres, decimal MontoCapital);
+public sealed record AplicacionDto(Guid CuotaId, int NumeroCuota, decimal MontoInteres, decimal MontoCapital, decimal InteresCondonado);
 
 public sealed record PagoDto(
     Guid Id,
@@ -198,6 +199,7 @@ public sealed record PagoDto(
     DateTimeOffset? AnuladoEn,
     DateTimeOffset CreadoEn,
     bool PuedeAnular,
+    decimal InteresCondonado,
     IReadOnlyList<AplicacionDto> Aplicaciones);
 
 public sealed record EventoDto(Guid Id, TipoEvento Tipo, DateTimeOffset Fecha, string Descripcion);
@@ -243,6 +245,7 @@ public sealed record PrestamoDetalleDto(
     decimal InteresPendiente,
     decimal TotalPagado,
     decimal InteresCobrado,
+    decimal InteresCondonado,
     DateOnly? ProximoVencimiento,
     int CuotasPagadas,
     bool EstaAtrasado,
@@ -273,6 +276,18 @@ public sealed record PagoPreviewDto(
     decimal SaldoDespues,
     bool CancelaPrestamo,
     IReadOnlyList<AplicacionPreviewDto> Aplicaciones);
+
+public sealed record LiquidacionPreviewDto(
+    decimal SaldoVencido,
+    decimal InteresMes,
+    decimal Capital,
+    decimal InteresAdelantado,
+    decimal Monto,
+    decimal InteresPerdonado,
+    DateOnly? PeriodoDesde,
+    DateOnly? PeriodoHasta,
+    int DiasTranscurridos,
+    int DiasPeriodo);
 
 public sealed record PagoYPrestamoDto(PagoDto Pago, PrestamoDetalleDto Prestamo);
 

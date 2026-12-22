@@ -39,6 +39,18 @@ public sealed record ProrrogarCommand(
     string? Nota,
     DateOnly? NuevaFechaVencimiento) : IRequest<Resultado<PagoYPrestamoDto>>;
 
+public sealed record VistaPreviaLiquidacionQuery(Guid PrestamoId, DateOnly? FechaPago, CalculoInteres? CalculoInteres)
+    : IRequest<LiquidacionPreviewDto>;
+
+public sealed record LiquidarCommand(
+    Guid PrestamoId,
+    Guid IdempotencyKey,
+    string Version,
+    DateOnly FechaPago,
+    MedioPago? Medio,
+    string? Nota,
+    CalculoInteres? CalculoInteres) : IRequest<Resultado<PagoYPrestamoDto>>;
+
 public sealed record VistaPreviaRenovacionQuery(Guid PrestamoId, CondicionesInput Nuevo) : IRequest<RenovacionPreviewDto>;
 
 public sealed record RenovarCommand(Guid PrestamoId, Guid IdempotencyKey, string Version, CondicionesInput Nuevo)
@@ -93,6 +105,19 @@ internal sealed class AnularPagoValidator : AbstractValidator<AnularPagoCommand>
 internal sealed class ProrrogarValidator : AbstractValidator<ProrrogarCommand>
 {
     public ProrrogarValidator()
+    {
+        RuleFor(x => x.IdempotencyKey).NotEmpty().WithMessage("Falta la clave de idempotencia.");
+        RuleFor(x => x.Version).VersionRequerida();
+        RuleFor(x => x.FechaPago).NotEqual(default(DateOnly)).WithMessage("Indique la fecha del pago.");
+        RuleFor(x => x.Medio).NotNull().WithMessage("Elija el medio de pago.")
+            .NotEqual(MedioPago.LiquidacionRenovacion).WithMessage("Medio de pago no válido.");
+        RuleFor(x => x.Nota).MaximumLength(500).WithMessage("Máximo 500 caracteres.");
+    }
+}
+
+internal sealed class LiquidarValidator : AbstractValidator<LiquidarCommand>
+{
+    public LiquidarValidator()
     {
         RuleFor(x => x.IdempotencyKey).NotEmpty().WithMessage("Falta la clave de idempotencia.");
         RuleFor(x => x.Version).VersionRequerida();
@@ -311,6 +336,55 @@ internal sealed class ProrrogarHandler(OperacionesPrestamo ops, IAuditoria audit
             r.FechaPago, r.Medio!.Value, r.Nota, r.NuevaFechaVencimiento, config.PeriodoProrrogaFechaLibreMeses,
             await ops.Contexto.HoyAsync(ct), ops.Contexto.Ahora, new Idempotencia(r.IdempotencyKey, huella));
         auditoria.Registrar("PrestamoProrrogado", "Prestamo", prestamo.Id, new { prestamo.Codigo, interes = pago.Monto, prestamo.NumeroProrrogas });
+
+        var carrera = await ops.GuardarAsync(r.PrestamoId, r.IdempotencyKey, huella, ct);
+        return new(await ops.PagoYPrestamoAsync(r.PrestamoId, (carrera ?? pago).Id, ct), carrera is not null);
+    }
+}
+
+internal sealed class VistaPreviaLiquidacionHandler(OperacionesPrestamo ops)
+    : IRequestHandler<VistaPreviaLiquidacionQuery, LiquidacionPreviewDto>
+{
+    public async Task<LiquidacionPreviewDto> Handle(VistaPreviaLiquidacionQuery r, CancellationToken ct)
+    {
+        var prestamo = await ops.CargarAsync(r.PrestamoId, ct);
+        var hoy = await ops.Contexto.HoyAsync(ct);
+        var v = prestamo.VistaPreviaLiquidacion(r.FechaPago ?? hoy, r.CalculoInteres ?? CalculoInteres.MesCompleto, hoy);
+        return new LiquidacionPreviewDto(
+            v.SaldoVencido, v.InteresMes, v.Capital, v.InteresAdelantado, v.Monto, v.InteresPerdonado,
+            v.PeriodoDesde, v.PeriodoHasta, v.DiasTranscurridos, v.DiasPeriodo);
+    }
+}
+
+internal sealed class LiquidarHandler(OperacionesPrestamo ops, IAuditoria auditoria)
+    : IRequestHandler<LiquidarCommand, Resultado<PagoYPrestamoDto>>
+{
+    public async Task<Resultado<PagoYPrestamoDto>> Handle(LiquidarCommand r, CancellationToken ct)
+    {
+        var calculo = r.CalculoInteres ?? CalculoInteres.MesCompleto;
+        var huella = Util.Huella("liquidacion", r.PrestamoId, r.FechaPago, r.Medio, r.Nota?.Trim(), calculo);
+        if (await ops.BuscarReintentoAsync(r.PrestamoId, r.IdempotencyKey, huella, ct) is { } previo)
+        {
+            return new(await ops.PagoYPrestamoAsync(r.PrestamoId, previo.Id, ct), true);
+        }
+
+        var prestamo = await ops.CargarAsync(r.PrestamoId, ct);
+        if (await ops.VerificarVersionAsync(prestamo, r.Version, r.IdempotencyKey, huella, ct) is { } repetido)
+        {
+            return new(await ops.PagoYPrestamoAsync(r.PrestamoId, repetido.Id, ct), true);
+        }
+
+        var pago = prestamo.Liquidar(
+            r.FechaPago, r.Medio!.Value, r.Nota, calculo, await ops.Contexto.HoyAsync(ct), ops.Contexto.Ahora,
+            new Idempotencia(r.IdempotencyKey, huella));
+        auditoria.Registrar("PrestamoLiquidado", "Prestamo", prestamo.Id, new
+        {
+            prestamo.Codigo,
+            pago.Monto,
+            interesPerdonado = pago.InteresCondonado,
+            r.FechaPago,
+            calculo = calculo.ToString(),
+        });
 
         var carrera = await ops.GuardarAsync(r.PrestamoId, r.IdempotencyKey, huella, ct);
         return new(await ops.PagoYPrestamoAsync(r.PrestamoId, (carrera ?? pago).Id, ct), carrera is not null);

@@ -61,6 +61,14 @@ public enum TipoPago
     Normal,
     SoloInteres,
     LiquidacionRenovacion,
+    LiquidacionAnticipada,
+}
+
+/// <summary>Cómo se cobra el interés del mes en curso al pagar todo antes (RN-15).</summary>
+public enum CalculoInteres
+{
+    MesCompleto,
+    PorDias,
 }
 
 public enum TipoEvento

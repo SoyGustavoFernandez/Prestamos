@@ -216,6 +216,10 @@ namespace Prestamos.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("CuotaId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<decimal>("InteresCondonado")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<DateTimeOffset?>("ModificadoEn")
                         .HasColumnType("datetimeoffset");
 
@@ -325,6 +329,10 @@ namespace Prestamos.Infrastructure.Persistence.Migrations
 
                     b.Property<DateOnly>("FechaVencimientoOriginal")
                         .HasColumnType("date");
+
+                    b.Property<decimal>("InteresCondonado")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<DateTimeOffset?>("ModificadoEn")
                         .HasColumnType("datetimeoffset");

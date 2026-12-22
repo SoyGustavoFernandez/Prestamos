@@ -44,7 +44,19 @@ Sirve cuando el cliente le paga solo la ganancia cada mes y devuelve todo lo pre
 
 Ejemplo: presta S/ 100 al 20 % por mes, a 3 meses. Le pagarán **S/ 20**, **S/ 20** y **S/ 120**. En total, S/ 160.
 
-Si el cliente le paga de más antes del final, lo que sobra adelanta los intereses de los meses siguientes y después el capital. El interés no se rebaja.
+Si el cliente le paga de más con **Registrar pago**, lo que sobra adelanta los intereses de los meses siguientes y después el capital. Si quiere devolver todo antes, use **Pagar todo hoy**.
+
+### Pagar todo antes del final
+
+1. Abra el préstamo y toque **Pagar todo hoy**.
+2. Elija cómo cobrar el interés de este mes: **El mes completo** o **Solo los días que pasaron**.
+3. Revise la fecha, lo que va a cobrar y lo que perdona, y toque **Confirmar pago total**.
+
+Los intereses de los meses que faltan no se cobran. En el ejemplo, si no le pagaron enero y le pagan todo a fin de febrero, cobra S/ 140 (enero, febrero y los S/ 100). Si enero ya está pagado y le pagan todo a mitad de febrero por días, cobra S/ 110. Si se equivocó, anule ese pago en **Pagos**.
+
+### Si no puede devolver el capital en el último mes
+
+Cuando solo falta la última cuota, toque **Pagar solo interés**: el cliente paga el interés y el capital pasa al mes siguiente. Puede repetirlo todos los meses.
 
 ## Cobrar
 

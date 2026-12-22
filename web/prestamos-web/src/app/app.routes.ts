@@ -74,6 +74,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/prestamos/prorroga').then((m) => m.Prorroga),
       },
       {
+        path: 'prestamos/:id/liquidar',
+        title: 'Pagar todo hoy',
+        loadComponent: () => import('./features/prestamos/liquidar').then((m) => m.Liquidar),
+      },
+      {
         path: 'prestamos/:id/renovar',
         title: 'Renovar préstamo',
         loadComponent: () => import('./features/prestamos/renovar').then((m) => m.Renovar),

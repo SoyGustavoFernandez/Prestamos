@@ -20,7 +20,8 @@ Fuente única para backend y frontend. Si algo cambia, se cambia primero aquí. 
 | `EstadoPrestamo` | `Activo`, `Prorrogado`, `Cancelado`, `Renovado`, `Anulado` |
 | `EstadoCuota` | `Pendiente`, `Parcial`, `Pagada`, `Prorrogada`, `Anulada` |
 | `MedioPago` | `Efectivo`, `Yape`, `Plin`, `Transferencia`, `Otro`, `LiquidacionRenovacion` (solo lo asigna el servidor) |
-| `TipoPago` | `Normal`, `SoloInteres`, `LiquidacionRenovacion` |
+| `TipoPago` | `Normal`, `SoloInteres`, `LiquidacionRenovacion`, `LiquidacionAnticipada` |
+| `CalculoInteres` | `MesCompleto`, `PorDias` |
 | `TipoMensaje` | `ProximoAVencer`, `VenceHoy`, `Vencido` |
 | `TipoEvento` | `Creado`, `PagoRegistrado`, `PagoAnulado`, `Prorrogado`, `Renovado`, `FechaCorregida`, `ContratoGenerado`, `ContratoAdjuntado`, `RecordatorioAbierto`, `Cancelado`, `Anulado` |
 
@@ -70,6 +71,7 @@ El frontend decide por `code`; `detail` es texto en español apto para mostrar. 
 | 422 | `pago_no_anulable` | Ya anulado, liquidación por renovación, o préstamo `Renovado`/`Anulado` |
 | 422 | `prorroga_con_pagos_posteriores` | Anular un `SoloInteres` cuya cuota nueva ya tiene pagos o hubo otra prórroga; o anular un pago normal aplicado a una cuota `Prorrogada` |
 | 422 | `prorroga_no_disponible` | RN-08 |
+| 422 | `liquidacion_no_disponible` | Pago total anticipado en un préstamo sin capital al final (RN-15) |
 | 422 | `fecha_no_editable` | Prórroga: fecha nueva solo editable en `FechaLibre` |
 | 422 | `renovacion_efectivo_insuficiente` | RN-09. Extensión `saldoADescontar`: money |
 | 422 | `cuota_no_corregible`, `cuota_sin_saldo` | |
@@ -79,7 +81,7 @@ El frontend decide por `code`; `detail` es texto en español apto para mostrar. 
 ### 1.2 Concurrencia e idempotencia
 
 - `PrestamoDetalle.version` (string opaco, base64 del `rowversion`). **Toda** escritura sobre un préstamo existente (pago, anulación, prórroga, renovación, corrección de fecha, anular préstamo) lleva `version` en el cuerpo. Si no coincide → `409 concurrencia`. Cualquier cambio en cuotas o pagos cambia la `version`. Los archivos de contrato y los recordatorios no la exigen.
-- `idempotencyKey` (uuid, obligatorio) en: registrar pago, prórroga y renovación. El frontend genera una al abrir el formulario y la **reutiliza en los reintentos** del mismo envío. Reintento con los mismos datos → `200` con el resultado de la operación original (estado actual del préstamo), aunque la `version` enviada ya sea antigua. La primera vez → `201`.
+- `idempotencyKey` (uuid, obligatorio) en: registrar pago, pago total anticipado, prórroga y renovación. El frontend genera una al abrir el formulario y la **reutiliza en los reintentos** del mismo envío. Reintento con los mismos datos → `200` con el resultado de la operación original (estado actual del préstamo), aunque la `version` enviada ya sea antigua. La primera vez → `201`.
 
 ## 2. Autenticación (HU de registro, 3.1.1)
 
@@ -195,21 +197,21 @@ cliente: { id, nombreCompleto, dni?, telefono }
 capital, tipoInteres, tasaInteres?, interesTotal, total
 modalidad, reglaMensual?, diaPagoMensual?, formaPagoCapital: FormaPagoCapital, numeroCuotas (originales), totalCuotas (= mayor número de cuota no anulada)
 montoCuotaManual?, pasoRedondeo, fechaEntrega, fechaPrimeraCuota, efectivoEntregado, notas?
-numeroProrrogas: int, esPagoUnico: bool (FechaLibre, o Mensual con numeroCuotas = 1; solo estos admiten prórroga), prestamoOrigenId?, prestamoRenovacionId?
-saldoPendiente, capitalPendiente, interesPendiente, totalPagado, interesCobrado: money
+numeroProrrogas: int, esPagoUnico: bool (FechaLibre, o Mensual con numeroCuotas = 1; admiten prórroga, igual que AlFinal cuando solo queda la última cuota), prestamoOrigenId?, prestamoRenovacionId?
+saldoPendiente, capitalPendiente, interesPendiente, totalPagado, interesCobrado, interesCondonado: money
    (totalPagado e interesCobrado: suman pagos no anulados, incluida la liquidación)
 proximoVencimiento: date?, cuotasPagadas: int, estaAtrasado: bool, diasAtraso: int, montoVencido: money
 montoSugerido: money   (saldo de la cuota pendiente más antigua; 0 si no hay)
-acciones: { puedeRegistrarPago, puedeProrrogar, puedeRenovar, puedeAnular: bool }
+acciones: { puedeRegistrarPago, puedeProrrogar, puedeRenovar, puedeAnular, puedeLiquidar: bool }
 cuotas: Cuota[]        (por numero)
 pagos: Pago[]          (más reciente primero, incluye anulados)
 eventos: Evento[]      (más reciente primero)
 contrato: Contrato?    (§9)
 ```
 
-`Cuota` = `{ id, numero: int, fechaVencimiento: date, fechaVencimientoOriginal: date, monto, montoCapital, montoInteres, pagadoCapital, pagadoInteres, saldo: money, estado: EstadoCuota, fechaPagoCompleto: date?, vencida: bool, diasAtraso: int }` — `saldo` es 0 en `Prorrogada` y `Anulada`.
+`Cuota` = `{ id, numero: int, fechaVencimiento: date, fechaVencimientoOriginal: date, monto, montoCapital, montoInteres, pagadoCapital, pagadoInteres, interesCondonado, saldo: money, estado: EstadoCuota, fechaPagoCompleto: date?, vencida: bool, diasAtraso: int }` — `saldo` es 0 en `Prorrogada` y `Anulada`.
 
-`Pago` = `{ id, fechaPago: date, monto, medio: MedioPago, tipo: TipoPago, nota?: string, anulado: bool, motivoAnulacion?: string, anuladoEn?: datetime, creadoEn: datetime, puedeAnular: bool, aplicaciones: [{ cuotaId, numeroCuota: int, montoInteres, montoCapital: money }] }`
+`Pago` = `{ id, fechaPago: date, monto, medio: MedioPago, tipo: TipoPago, nota?: string, anulado: bool, motivoAnulacion?: string, anuladoEn?: datetime, creadoEn: datetime, puedeAnular: bool, interesCondonado: money, aplicaciones: [{ cuotaId, numeroCuota: int, montoInteres, montoCapital, interesCondonado: money }] }`
 
 `Evento` = `{ id, tipo: TipoEvento, fecha: datetime, descripcion: string }`
 
@@ -265,6 +267,19 @@ Para pagar desde el tablero, el frontend primero lee `GET /prestamos/{id}` (obti
   nuevaFechaVencimiento?: date (solo FechaLibre; > vencimiento actual) }
 ```
 → `201 { pago: Pago, prestamo: PrestamoDetalle }`. Si el interés pendiente es 0 (sin interés o ya pagado) se registra igualmente un `Pago` `SoloInteres` de `0.00` con medio `Otro`. La cuota nueva lleva el interés completo de la prorrogada.
+
+**Pago total anticipado (RN-15, solo `AlFinal`)**
+
+**`POST /prestamos/{id}/liquidacion/vista-previa`** `{ fechaPago?: date (defecto hoy), calculoInteres?: CalculoInteres (defecto MesCompleto) }` → `200`:
+
+```
+{ saldoVencido, interesMes, capital, interesAdelantado, monto, interesPerdonado: money,
+  periodoDesde?, periodoHasta?: date, diasTranscurridos, diasPeriodo: int }
+```
+
+`monto` = `saldoVencido` + `interesMes` + `capital` − `interesAdelantado`.
+
+**`POST /prestamos/{id}/liquidacion`** `{ idempotencyKey, version, fechaPago: date, medio: MedioPago, nota?: string(≤500), calculoInteres?: CalculoInteres }` → `201 { pago: Pago, prestamo: PrestamoDetalle }` (`200` si es reintento). Pago de tipo `LiquidacionAnticipada` (si el monto es 0, medio `Otro`); préstamo `Cancelado`. En las aplicaciones `montoInteres` puede ser negativo (interés adelantado que pasa a capital). Se anula con `/pagos/{pagoId}/anular`; antes de anularlo no se pueden anular los pagos anteriores (`422 pago_no_anulable`).
 
 **`POST /prestamos/{id}/renovacion/vista-previa`** `{ nuevo: CondicionesPrestamo }` → `200 { saldoADescontar: money, efectivoEntregado: money, cronograma: CronogramaPreview }`. `422 renovacion_efectivo_insuficiente`.
 

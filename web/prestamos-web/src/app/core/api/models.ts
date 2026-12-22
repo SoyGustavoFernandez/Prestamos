@@ -13,7 +13,8 @@ export type FormaPagoCapital = 'Repartido' | 'AlFinal';
 export type EstadoPrestamo = 'Activo' | 'Prorrogado' | 'Cancelado' | 'Renovado' | 'Anulado';
 export type EstadoCuota = 'Pendiente' | 'Parcial' | 'Pagada' | 'Prorrogada' | 'Anulada';
 export type MedioPago = 'Efectivo' | 'Yape' | 'Plin' | 'Transferencia' | 'Otro' | 'LiquidacionRenovacion';
-export type TipoPago = 'Normal' | 'SoloInteres' | 'LiquidacionRenovacion';
+export type TipoPago = 'Normal' | 'SoloInteres' | 'LiquidacionRenovacion' | 'LiquidacionAnticipada';
+export type CalculoInteres = 'MesCompleto' | 'PorDias';
 export type TipoMensaje = 'ProximoAVencer' | 'VenceHoy' | 'Vencido';
 
 export interface Paginado<T> {
@@ -185,6 +186,7 @@ export interface Cuota {
   montoInteres: number;
   pagadoCapital: number;
   pagadoInteres: number;
+  interesCondonado: number;
   saldo: number;
   estado: EstadoCuota;
   fechaPagoCompleto: Fecha | null;
@@ -204,7 +206,14 @@ export interface Pago {
   anuladoEn: FechaHora | null;
   creadoEn: FechaHora;
   puedeAnular: boolean;
-  aplicaciones: { cuotaId: Uuid; numeroCuota: number; montoInteres: number; montoCapital: number }[];
+  interesCondonado: number;
+  aplicaciones: {
+    cuotaId: Uuid;
+    numeroCuota: number;
+    montoInteres: number;
+    montoCapital: number;
+    interesCondonado: number;
+  }[];
 }
 
 export interface Evento {
@@ -256,6 +265,7 @@ export interface PrestamoDetalle {
   interesPendiente: number;
   totalPagado: number;
   interesCobrado: number;
+  interesCondonado: number;
   proximoVencimiento: Fecha | null;
   cuotasPagadas: number;
   estaAtrasado: boolean;
@@ -267,6 +277,7 @@ export interface PrestamoDetalle {
     puedeProrrogar: boolean;
     puedeRenovar: boolean;
     puedeAnular: boolean;
+    puedeLiquidar: boolean;
   };
   cuotas: Cuota[];
   pagos: Pago[];
@@ -314,6 +325,28 @@ export interface ProrrogaVistaPrevia {
   cuotaActual: { cuotaId: Uuid; numero: number; fechaVencimiento: Fecha };
   nuevaCuota: CuotaPreview;
   fechaEditable: boolean;
+}
+
+export interface LiquidacionVistaPrevia {
+  saldoVencido: number;
+  interesMes: number;
+  capital: number;
+  interesAdelantado: number;
+  monto: number;
+  interesPerdonado: number;
+  periodoDesde: Fecha | null;
+  periodoHasta: Fecha | null;
+  diasTranscurridos: number;
+  diasPeriodo: number;
+}
+
+export interface LiquidacionNueva {
+  idempotencyKey: Uuid;
+  version: string;
+  fechaPago: Fecha;
+  medio: MedioPago;
+  nota: string | null;
+  calculoInteres: CalculoInteres;
 }
 
 export interface RenovacionVistaPrevia {

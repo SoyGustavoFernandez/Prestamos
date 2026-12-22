@@ -113,7 +113,7 @@ Tres formas de definir el total al crear un préstamo:
 - Un préstamo está **atrasado** si tiene al menos una cuota vencida. Se muestran los días de atraso (desde la cuota vencida más antigua) y el monto vencido.
 
 ### RN-08 Prórroga (pago solo de interés)
-- Solo disponible si el préstamo es de **pago único** y su única cuota pendiente no tiene pagos de capital.
+- Solo disponible si el préstamo es de **pago único** (o de capital al final con solo la última cuota pendiente, RN-15) y su única cuota pendiente no tiene pagos de capital.
 - Acción explícita "Pagar solo interés": registra un pago por el monto del interés de la cuota vigente.
 - La cuota vigente queda en estado **Prorrogada** (interés pagado, capital no).
 - Se crea una nueva cuota con: mismo capital, nuevo interés (igual al interés de la cuota prorrogada), fecha de vencimiento = fecha anterior + 1 período (mensual: +1 mes; fecha libre: +1 mes por defecto, editable en la acción).
@@ -156,7 +156,13 @@ Tres formas de definir el total al crear un préstamo:
 - "Al final" solo se permite con modalidad **Mensual** (día fijo o fin de mes), interés por **Tasa** mayor que 0 y **N ≥ 2**. En ese caso la tasa es **mensual** y se aplica sobre el capital.
 - Interés de cada cuota = Capital × tasa, redondeado hacia arriba al paso de redondeo del tenant.
 - Cuotas 1 a N−1: solo interés (capital 0). Cuota N: el mismo interés más todo el capital. Total = Capital + interés × N. No hay monto de cuota manual.
-- Pagos (RN-06), anulación, atraso (RN-07) y renovación (RN-09: se descuenta todo lo pendiente) siguen las mismas reglas. No hay prórroga: no es pago único.
+- Pagos (RN-06), anulación, atraso (RN-07) y renovación (RN-09: se descuenta todo lo pendiente) siguen las mismas reglas.
+- **Pago total anticipado ("Pagar todo hoy"):** se cobra el saldo de las cuotas vencidas a la fecha de pago, el interés del mes en curso y el capital pendiente; el interés de los meses posteriores se **perdona**. El mes en curso es el de la primera cuota que vence en la fecha de pago o después.
+  - Interés del mes: **mes completo** (por defecto) o **por días** = interés del período × días transcurridos / días del período, redondeado hacia arriba al paso y con tope en el interés completo. El período va del vencimiento anterior (o la entrega) al vencimiento en curso. Lo ya pagado de ese mes se descuenta, sin saldo negativo.
+  - El interés pagado por adelantado de meses posteriores se descuenta del total (no se devuelve dinero).
+  - El préstamo queda Cancelado. El pago puede anularse y restaura las cuotas; mientras exista, no se anulan los pagos anteriores.
+  - Ejemplo (100 al 20 % a 3 meses, enero sin pagar): liquidar al vencimiento de febrero = 20 + 20 + 100 = S/ 140, marzo perdonado. Con enero pagado, a mitad de febrero por días = 10 + 100 = S/ 110.
+- **Prórroga mensual (excepción a RN-08):** cuando solo queda la última cuota y no tiene pagos de capital, se puede **pagar solo interés**: el capital se corre un mes, tantas veces como haga falta, con la anulación de RN-08.
 - Como excepción a RN-03, el interés depende del plazo.
 - Ejemplo: S/ 100 al 20 % mensual a 3 meses → S/ 20, S/ 20 y S/ 120 (total S/ 160).
 

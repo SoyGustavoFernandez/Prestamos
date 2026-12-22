@@ -126,6 +126,12 @@ internal sealed class PrestamosEndpoints : IEndpointModule
                 Peticion.Creado(await s.Send(new ProrrogarCommand(id, b.IdempotencyKey, b.Version, b.FechaPago, b.Medio, b.Nota, b.NuevaFechaVencimiento), ct),
                     $"/api/v1/prestamos/{id}"))
             .Produces<PagoYPrestamoDto>(201);
+        g.MapPost("/{id:guid}/liquidacion/vista-previa", async (Guid id, VistaLiquidacionBody? body, ISender s, CancellationToken ct) =>
+            Results.Ok(await s.Send(new VistaPreviaLiquidacionQuery(id, body?.FechaPago, body?.CalculoInteres), ct))).Produces<LiquidacionPreviewDto>();
+        g.MapPost("/{id:guid}/liquidacion", async (Guid id, LiquidacionBody b, ISender s, CancellationToken ct) =>
+                Peticion.Creado(await s.Send(new LiquidarCommand(id, b.IdempotencyKey, b.Version, b.FechaPago, b.Medio, b.Nota, b.CalculoInteres), ct),
+                    $"/api/v1/prestamos/{id}"))
+            .Produces<PagoYPrestamoDto>(201);
         g.MapPost("/{id:guid}/renovacion/vista-previa", async (Guid id, VistaRenovacionBody body, ISender s, CancellationToken ct) =>
             Results.Ok(await s.Send(new VistaPreviaRenovacionQuery(id, body.Nuevo), ct))).Produces<RenovacionPreviewDto>();
         g.MapPost("/{id:guid}/renovacion", async (Guid id, RenovacionBody b, ISender s, CancellationToken ct) =>
@@ -185,6 +191,11 @@ internal sealed class PrestamosEndpoints : IEndpointModule
 
     private sealed record ProrrogaBody(
         Guid IdempotencyKey, string Version, DateOnly FechaPago, MedioPago? Medio, string? Nota, DateOnly? NuevaFechaVencimiento);
+
+    private sealed record VistaLiquidacionBody(DateOnly? FechaPago, CalculoInteres? CalculoInteres);
+
+    private sealed record LiquidacionBody(
+        Guid IdempotencyKey, string Version, DateOnly FechaPago, MedioPago? Medio, string? Nota, CalculoInteres? CalculoInteres);
 
     private sealed record VistaRenovacionBody(CondicionesInput Nuevo);
 
