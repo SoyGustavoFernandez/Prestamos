@@ -21,6 +21,9 @@
       @if (p.acciones.puedeProrrogar) {
         <a mat-stroked-button [routerLink]="['/prestamos', p.id, 'prorroga']" data-testid="accion-prorroga">Pagar solo interés</a>
       }
+      @if (p.acciones.puedeLiquidar) {
+        <a mat-stroked-button [routerLink]="['/prestamos', p.id, 'liquidar']" data-testid="accion-liquidar">Pagar todo hoy</a>
+      }
       @if (p.acciones.puedeRenovar) {
         <a mat-stroked-button [routerLink]="['/prestamos', p.id, 'renovar']" data-testid="accion-renovar">Renovar</a>
       }
@@ -40,14 +43,20 @@
       <div data-testid="resumen-vencido"><dt>Vencido</dt><dd>{{ p.montoVencido | moneda }}</dd></div>
       <div data-testid="resumen-capital"><dt>Capital</dt><dd>{{ p.capital | moneda }}</dd></div>
       <div data-testid="resumen-interes">
-        <dt>Interés @if (p.tasaInteres !== null) { ({{ porcentaje(p.tasaInteres) }} %) }</dt>
+        <dt>Interés @if (p.tasaInteres !== null) { ({{ porcentaje(p.tasaInteres) }} %{{ p.formaPagoCapital === 'AlFinal' ? ' mensual' : '' }}) }</dt>
         <dd>{{ p.interesTotal | moneda }}</dd>
       </div>
       <div data-testid="resumen-total"><dt>Total</dt><dd>{{ p.total | moneda }}</dd></div>
       <div data-testid="resumen-pagado"><dt>Pagado</dt><dd>{{ p.totalPagado | moneda }}</dd></div>
       <div data-testid="resumen-interes-cobrado"><dt>Interés cobrado</dt><dd>{{ p.interesCobrado | moneda }}</dd></div>
+      @if (p.interesCondonado > 0) {
+        <div data-testid="resumen-interes-perdonado"><dt>Interés perdonado</dt><dd>{{ p.interesCondonado | moneda }}</dd></div>
+      }
       <div><dt>Entregado en efectivo</dt><dd>{{ p.efectivoEntregado | moneda }}</dd></div>
       <div><dt>Modalidad</dt><dd>{{ p.modalidad === 'FechaLibre' ? 'Fecha libre' : p.modalidad }}</dd></div>
+      @if (p.formaPagoCapital === 'AlFinal') {
+        <div data-testid="resumen-forma-capital"><dt>Forma de pago</dt><dd>Solo interés cada mes; capital al final</dd></div>
+      }
       <div><dt>Fecha de entrega</dt><dd>{{ p.fechaEntrega | fecha }}</dd></div>
       <div data-testid="resumen-prorrogas"><dt>Prórrogas</dt><dd>{{ p.numeroProrrogas }}</dd></div>
     </dl>
@@ -72,6 +81,9 @@
                 <span>
                   <app-estado [valor]="c.estado" />
                   @if (c.vencida) { <app-estado valor="Vencida" [texto]="'Vencida ' + c.diasAtraso + ' d'" /> }
+                  @if (c.interesCondonado > 0) {
+                    <small data-testid="cuota-perdonado">Perdonado {{ c.interesCondonado | moneda }}</small>
+                  }
                 </span>
               </td>
               <td class="acciones">
@@ -99,7 +111,7 @@
                 <td data-label="Fecha" class="num">{{ g.fechaPago | fecha }}</td>
                 <td data-label="Monto" class="num"><strong>{{ g.monto | moneda }}</strong></td>
                 <td data-label="Medio">{{ g.medio === 'LiquidacionRenovacion' ? 'Renovación' : g.medio }}</td>
-                <td data-label="Tipo">{{ g.tipo === 'SoloInteres' ? 'Solo interés' : g.tipo === 'LiquidacionRenovacion' ? 'Liquidación por renovación' : 'Normal' }}</td>
+                <td data-label="Tipo">{{ g.tipo === 'SoloInteres' ? 'Solo interés' : g.tipo === 'LiquidacionRenovacion' ? 'Liquidación por renovación' : g.tipo === 'LiquidacionAnticipada' ? 'Pago total anticipado' : 'Normal' }}</td>
                 <td data-label="Aplicado a">
                   <span>
                     @for (a of g.aplicaciones; track a.cuotaId) {

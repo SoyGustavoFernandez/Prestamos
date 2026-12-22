@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
 import { AbstractControl, FormControl, FormGroup, ValidatorFn, Validators } from '@angular/forms';
 
-import { CondicionesPrestamo, Modalidad, ReglaMensual, TipoInteres } from '../../core/api/models';
+import { CondicionesPrestamo, FormaPagoCapital, Modalidad, ReglaMensual, TipoInteres } from '../../core/api/models';
 import { aFecha, aIso, primeraCuotaPorDefecto } from '../../shared/fechas';
 import { montoValido } from '../../shared/formularios';
 import { leerMonto } from '../../shared/numeros';
@@ -34,6 +34,7 @@ export function crearFormCondiciones(hoy: string) {
       Validators.max(730),
     ]),
     montoCuotaManual: texto(montoValido()),
+    formaPagoCapital: new FormControl<FormaPagoCapital>('Repartido', { nonNullable: true }),
     fechaEntrega: new FormControl<Date | null>(aFecha(hoy), Validators.required),
     fechaPrimeraCuota: new FormControl<Date | null>(null, Validators.required),
     notas: texto(Validators.maxLength(1000)),
@@ -59,6 +60,8 @@ export function enlazarCondiciones(form: FormCondiciones) {
     activar(c.reglaMensual, mensual);
     activar(c.diaPagoMensual, mensual && c.reglaMensual.value === 'DiaFijo');
     activar(c.numeroCuotas, modalidad !== 'FechaLibre');
+    // Solo interés (RN-15): mensual, con tasa y al menos 2 cuotas.
+    activar(c.formaPagoCapital, mensual && tipo === 'Tasa' && c.numeroCuotas.value !== 1);
   };
   const proponer = () => {
     const entrega = c.fechaEntrega.value;
@@ -71,6 +74,7 @@ export function enlazarCondiciones(form: FormCondiciones) {
     c.tipoInteres.valueChanges,
     c.modalidad.valueChanges,
     c.reglaMensual.valueChanges,
+    c.numeroCuotas.valueChanges,
   ];
   for (const cambios of alAjustar) cambios.pipe(takeUntilDestroyed(destroy)).subscribe(ajustar);
   c.modalidad.valueChanges.pipe(takeUntilDestroyed(destroy)).subscribe(() => {
@@ -102,6 +106,7 @@ export function aCondiciones(form: FormCondiciones): CondicionesPrestamo {
     diaPagoMensual: c.diaPagoMensual.enabled ? Number(v.diaPagoMensual) : null,
     numeroCuotas: libre ? 1 : Number(v.numeroCuotas),
     montoCuotaManual: c.montoCuotaManual.enabled ? leerMonto(v.montoCuotaManual) : null,
+    formaPagoCapital: c.formaPagoCapital.enabled ? v.formaPagoCapital : 'Repartido',
     fechaEntrega: aIso(v.fechaEntrega!),
     fechaPrimeraCuota: v.fechaPrimeraCuota ? aIso(v.fechaPrimeraCuota) : null,
     notas: v.notas.trim() || null,

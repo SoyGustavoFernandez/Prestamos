@@ -216,6 +216,10 @@ namespace Prestamos.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("CuotaId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<decimal>("InteresCondonado")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<DateTimeOffset?>("ModificadoEn")
                         .HasColumnType("datetimeoffset");
 
@@ -325,6 +329,10 @@ namespace Prestamos.Infrastructure.Persistence.Migrations
 
                     b.Property<DateOnly>("FechaVencimientoOriginal")
                         .HasColumnType("date");
+
+                    b.Property<decimal>("InteresCondonado")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<DateTimeOffset?>("ModificadoEn")
                         .HasColumnType("datetimeoffset");
@@ -548,6 +556,13 @@ namespace Prestamos.Infrastructure.Persistence.Migrations
 
                     b.Property<DateOnly>("FechaPrimeraCuota")
                         .HasColumnType("date");
+
+                    b.Property<string>("FormaPagoCapital")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)")
+                        .HasDefaultValue("Repartido");
 
                     b.Property<decimal>("InteresTotal")
                         .HasPrecision(18, 2)

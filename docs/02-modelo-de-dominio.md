@@ -68,6 +68,7 @@ Todas las entidades persistidas tienen `TenantId` (salvo `Tenant`), `Id` (GUID v
 | Modalidad | enum | Diario, Semanal, Mensual, FechaLibre |
 | ReglaMensual | enum? | DiaFijo, FinDeMes (solo Mensual) |
 | DiaPagoMensual | int? | 1–31 (si DiaFijo) |
+| FormaPagoCapital | enum | Repartido (defecto), AlFinal (RN-15: solo Mensual con Tasa y N ≥ 2; la tasa es mensual) |
 | NumeroCuotas | int | FechaLibre = 1 |
 | MontoCuotaManual | decimal? | Opcional |
 | PasoRedondeoAplicado | decimal | Snapshot de la configuración |
@@ -94,10 +95,11 @@ Todas las entidades persistidas tienen `TenantId` (salvo `Tenant`), `Id` (GUID v
 | Monto | decimal(18,2) | = Capital + Interés |
 | PagadoCapital | decimal(18,2) | |
 | PagadoInteres | decimal(18,2) | |
+| InteresCondonado | decimal(18,2) | Perdonado por un pago total anticipado (RN-15); Saldo = Monto − pagado − condonado |
 | Estado | enum | Pendiente, Parcial, Pagada, Prorrogada, Anulada |
 | FechaPagoCompleto | DateOnly? | |
 
-**Derivados:** Saldo = Monto − PagadoCapital − PagadoInteres; Vencida = FechaVencimiento < hoy(tenant) ∧ Saldo > 0; DiasAtraso.
+**Derivados:** Saldo = Monto − PagadoCapital − PagadoInteres − InteresCondonado; Vencida = FechaVencimiento < hoy(tenant) ∧ Saldo > 0; DiasAtraso.
 
 ### Pago
 | Campo | Tipo | Notas |
@@ -105,7 +107,7 @@ Todas las entidades persistidas tienen `TenantId` (salvo `Tenant`), `Id` (GUID v
 | FechaPago | DateOnly | |
 | Monto | decimal(18,2) | > 0 |
 | Medio | enum | Efectivo, Yape, Plin, Transferencia, Otro, LiquidacionRenovacion |
-| Tipo | enum | Normal, SoloInteres, LiquidacionRenovacion |
+| Tipo | enum | Normal, SoloInteres, LiquidacionRenovacion, LiquidacionAnticipada |
 | Nota | string? | |
 | Anulado | bool | |
 | MotivoAnulacion | string? | |
@@ -117,6 +119,9 @@ Todas las entidades persistidas tienen `TenantId` (salvo `Tenant`), `Id` (GUID v
 | PagoId, CuotaId | Guid |
 | MontoInteres | decimal(18,2) |
 | MontoCapital | decimal(18,2) |
+| InteresCondonado | decimal(18,2) |
+
+En un pago total anticipado, `MontoInteres` puede ser negativo en una cuota futura: es interés adelantado que se reasigna al capital.
 
 ### Contrato
 | Campo | Tipo | Notas |
@@ -211,6 +216,15 @@ capital/interés por cuota:
   capital_i = round2(monto_i × ratio) para i < n; capital_n = capital − Σ capital_i
   interes_i = monto_i − capital_i
 ```
+Capital al final (RN-15), en lugar de total, base, última y reparto anteriores:
+
+```
+interes   = ceilToStep(capital × tasa, paso)      // tasa mensual
+capital_i = 0 para i < n; capital_n = capital
+monto_i   = capital_i + interes
+total     = capital + interes × n
+```
+
 `ceilToStep(x, paso) = ceil(x / paso) × paso` usando aritmética `decimal`.
 
 ### 4.2 Aplicar pago
@@ -237,6 +251,18 @@ nueva = Cuota(Numero + 1, capital = cuota.MontoCapital,
               fecha = cuota.FechaVencimiento + periodo)
 periodo = Mensual → 1 mes; FechaLibre → configuración (defecto 1 mes, editable)
 prestamo.Estado = Prorrogado; NumeroProrrogas++
+```
+
+### 4.3 bis Pago total anticipado (RN-15)
+```
+precondición: FormaPagoCapital = AlFinal ∧ Estado vigente ∧ saldo > 0 ∧ entrega ≤ fechaPago ≤ hoy
+actual   = primera cuota no anulada con FechaVencimiento ≥ fechaPago
+vencidas = cuotas abiertas con FechaVencimiento < fechaPago            → se cobra su saldo
+mes      = max(0, (MesCompleto ? interés : min(interés, ceilToStep(interés × días / díasPeríodo, paso))) − pagadoInterés)
+capital  = capital pendiente de las cuotas abiertas no vencidas
+adelanto = min(interés ya pagado de cuotas posteriores, vencido + mes + capital)
+monto    = vencido + mes + capital − adelanto
+resto del interés → InteresCondonado; todas las cuotas quedan Pagada; Estado = Cancelado
 ```
 
 ### 4.4 Renovación

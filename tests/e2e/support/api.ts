@@ -81,6 +81,7 @@ function base(cond: Record<string, unknown>) {
     diaPagoMensual: null,
     numeroCuotas: 10,
     montoCuotaManual: null,
+    formaPagoCapital: 'Repartido',
     fechaPrimeraCuota: null,
     notas: null,
     ...cond,

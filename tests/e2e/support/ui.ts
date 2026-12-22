@@ -12,6 +12,8 @@ export interface CondicionesUi {
   cuotas?: number;
   regla?: 'Un día fijo del mes' | 'A fin de mes';
   diaPago?: number;
+  /** Solo mensual con tasa: elige "Todo al final (cada mes solo interés)". */
+  capitalAlFinal?: boolean;
   /** `dd/MM/yyyy`. Si se omite, queda la fecha de hoy. */
   entrega?: string;
   primera?: string;
@@ -32,6 +34,7 @@ export async function llenarCondiciones(page: Page, c: CondicionesUi) {
     if (c.regla) await elegir(page, 'prestamo-regla-mensual', c.regla);
     if (c.diaPago) await page.getByTestId('prestamo-dia-pago').fill(String(c.diaPago));
   }
+  if (c.capitalAlFinal) await elegir(page, 'prestamo-forma-capital', /^Todo al final/);
   if (c.entrega) await fecha(page, 'prestamo-fecha-entrega', c.entrega);
   if (c.primera) await fecha(page, 'prestamo-fecha-primera', c.primera);
 }

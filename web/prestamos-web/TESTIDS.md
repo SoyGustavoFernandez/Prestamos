@@ -10,7 +10,7 @@ Los listados son una sola tabla en el DOM (tabla en escritorio, tarjetas bajo 10
 | `/` | Tablero |
 | `/clientes`, `/clientes/nuevo`, `/clientes/:id`, `/clientes/:id/editar` | Clientes. `?volver=prestamo` en `nuevo` continúa hacia el préstamo |
 | `/prestamos`, `/prestamos/nuevo?clienteId=`, `/prestamos/:id` | Préstamos |
-| `/prestamos/:id/pagar?volver=tablero`, `/prestamos/:id/prorroga`, `/prestamos/:id/renovar` | Operaciones |
+| `/prestamos/:id/pagar?volver=tablero`, `/prestamos/:id/prorroga`, `/prestamos/:id/renovar`, `/prestamos/:id/liquidar` | Operaciones |
 | `/configuracion`, `/configuracion/mensajes`, `/configuracion/contrato`, `/configuracion/tokens` | Configuración |
 
 ## Comunes
@@ -33,13 +33,15 @@ Lista: `clientes-buscar`, `clientes-filtro-activo`, `cliente-nuevo`, `cliente-fi
 
 Lista: `prestamos-codigo`, `prestamos-estado`, `prestamos-modalidad`, `prestamos-atrasado`, `prestamo-nuevo`, `prestamo-fila`, `prestamo-enlace`.
 
-Nuevo (y renovar): `prestamo-buscar-cliente`, `prestamo-opcion-cliente`, `prestamo-cliente-elegido`, `prestamo-cambiar-cliente`, `prestamo-cliente-nuevo`, `prestamo-capital`, `prestamo-tipo-interes`, `prestamo-tasa`, `prestamo-total-manual`, `prestamo-cuota-manual`, `prestamo-modalidad`, `prestamo-cuotas`, `prestamo-regla-mensual`, `prestamo-dia-pago`, `prestamo-fecha-entrega`, `prestamo-fecha-primera`, `prestamo-notas`, `prestamo-previsualizar`, `prestamo-guardar`. Vista previa: `cronograma-vista`, `previa-capital`, `previa-interes`, `previa-total`, `previa-cuota`, `previa-ultima-cuota`, `previa-efectivo`, `previa-fila`.
+Nuevo (y renovar): `prestamo-buscar-cliente`, `prestamo-opcion-cliente`, `prestamo-cliente-elegido`, `prestamo-cambiar-cliente`, `prestamo-cliente-nuevo`, `prestamo-capital`, `prestamo-tipo-interes`, `prestamo-tasa`, `prestamo-total-manual`, `prestamo-cuota-manual`, `prestamo-modalidad`, `prestamo-cuotas`, `prestamo-regla-mensual`, `prestamo-dia-pago`, `prestamo-forma-capital` (solo mensual, con tasa y 2 cuotas o más), `prestamo-forma-capital-ayuda`, `prestamo-fecha-entrega`, `prestamo-fecha-primera`, `prestamo-notas`, `prestamo-previsualizar`, `prestamo-guardar`. Vista previa: `cronograma-vista`, `previa-capital`, `previa-interes`, `previa-total`, `previa-cuota`, `previa-ultima-cuota`, `previa-efectivo`, `previa-fila`.
 
-Detalle: `prestamo-codigo`, `prestamo-estado`, `prestamo-cliente`, `accion-pagar`, `accion-prorroga`, `accion-renovar`, `accion-anular`, `prestamo-origen`, `prestamo-renovacion`, `resumen-saldo`, `resumen-vencido`, `resumen-capital`, `resumen-interes`, `resumen-total`, `resumen-pagado`, `resumen-interes-cobrado`, `resumen-prorrogas`, `cuota-fila`, `cuota-fecha`, `cuota-saldo`, `cuota-estado`, `cuota-corregir-fecha`, `pago-fila`, `pago-anular`, `eventos`. Contrato: `contrato`, `contrato-estado`, `contrato-generar`, `contrato-descargar`, `contrato-adjuntar`, `contrato-archivo` (input file), `contrato-descargar-firmado`.
+Detalle: `prestamo-codigo`, `prestamo-estado`, `prestamo-cliente`, `accion-pagar`, `accion-prorroga`, `accion-liquidar` (solo capital al final), `resumen-interes-perdonado`, `cuota-perdonado`, `accion-renovar`, `accion-anular`, `prestamo-origen`, `prestamo-renovacion`, `resumen-saldo`, `resumen-vencido`, `resumen-capital`, `resumen-interes`, `resumen-total`, `resumen-pagado`, `resumen-interes-cobrado`, `resumen-prorrogas`, `resumen-forma-capital` (solo capital al final), `cuota-fila`, `cuota-fecha`, `cuota-saldo`, `cuota-estado`, `cuota-corregir-fecha`, `pago-fila`, `pago-anular`, `eventos`. Contrato: `contrato`, `contrato-estado`, `contrato-generar`, `contrato-descargar`, `contrato-adjuntar`, `contrato-archivo` (input file), `contrato-descargar-firmado`.
 
 Pagar: `pago-saldo`, `pago-monto`, `pago-fecha`, `pago-medio`, `pago-nota`, `pago-vista-previa`, `pago-aplicacion`, `pago-saldo-despues`, `pago-confirmar`.
 
 Prórroga: `prorroga-monto`, `prorroga-nueva-fecha`, `prorroga-nueva-cuota`, `prorroga-fecha-vencimiento` (solo fecha libre), `prorroga-fecha-pago`, `prorroga-medio`, `prorroga-nota`, `prorroga-confirmar`.
+
+Pagar todo hoy: `liquidacion-calculo`, `liquidacion-fecha`, `liquidacion-medio`, `liquidacion-nota`, `liquidacion-vencido`, `liquidacion-interes-mes`, `liquidacion-capital`, `liquidacion-adelantado` (solo si hay descuento), `liquidacion-monto`, `liquidacion-perdonado`, `liquidacion-dias` (solo por días), `liquidacion-confirmar`.
 
 Renovar: `renovacion-saldo`, `renovacion-previsualizar`, `renovacion-descuento`, `renovacion-efectivo`, `renovacion-confirmar` + campos y vista previa de "Nuevo".
 

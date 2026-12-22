@@ -37,6 +37,9 @@ public sealed class Cuota : EntidadDeTenant
 
     public decimal PagadoInteres { get; private set; }
 
+    /// <summary>Interés perdonado por un pago total anticipado (RN-15).</summary>
+    public decimal InteresCondonado { get; private set; }
+
     public EstadoCuota Estado { get; private set; } = EstadoCuota.Pendiente;
 
     public DateOnly? FechaPagoCompleto { get; private set; }
@@ -44,7 +47,7 @@ public sealed class Cuota : EntidadDeTenant
     /// <summary>Pendiente o Parcial: las únicas con saldo (D-F02).</summary>
     public bool EstaAbierta => Estado is EstadoCuota.Pendiente or EstadoCuota.Parcial;
 
-    public decimal InteresPendiente => EstaAbierta ? MontoInteres - PagadoInteres : 0;
+    public decimal InteresPendiente => EstaAbierta ? MontoInteres - PagadoInteres - InteresCondonado : 0;
 
     public decimal CapitalPendiente => EstaAbierta ? MontoCapital - PagadoCapital : 0;
 
@@ -54,17 +57,32 @@ public sealed class Cuota : EntidadDeTenant
 
     public int DiasAtraso(DateOnly hoy) => EstaVencida(hoy) ? hoy.DayNumber - FechaVencimiento.DayNumber : 0;
 
-    internal void Aplicar(decimal interes, decimal capital, DateOnly fecha)
+    private bool Cubierta => PagadoCapital + PagadoInteres + InteresCondonado >= Monto;
+
+    internal void Aplicar(decimal interes, decimal capital, DateOnly fecha, decimal condonado = 0)
     {
+        var yaPagada = Estado == EstadoCuota.Pagada;
         PagadoInteres += interes;
         PagadoCapital += capital;
-        RecalcularEstado(fecha);
+        InteresCondonado += condonado;
+        if (!yaPagada)
+        {
+            RecalcularEstado(fecha);
+        }
     }
 
-    internal void Revertir(decimal interes, decimal capital)
+    internal void Revertir(decimal interes, decimal capital, decimal condonado = 0)
     {
         PagadoInteres -= interes;
         PagadoCapital -= capital;
+        InteresCondonado -= condonado;
+
+        // Cuota que ya estaba pagada antes de la operación que se revierte: conserva estado y fecha.
+        if (Estado == EstadoCuota.Pagada && Cubierta)
+        {
+            return;
+        }
+
         Estado = EstadoCuota.Pendiente;
         FechaPagoCompleto = null;
         RecalcularEstado(null);
@@ -82,7 +100,7 @@ public sealed class Cuota : EntidadDeTenant
 
     private void RecalcularEstado(DateOnly? fecha)
     {
-        if (PagadoCapital + PagadoInteres >= Monto && fecha is not null)
+        if (Cubierta && fecha is not null)
         {
             Estado = EstadoCuota.Pagada;
             FechaPagoCompleto = fecha;
@@ -152,8 +170,10 @@ public sealed class Pago : EntidadDeTenant
 
     public IReadOnlyCollection<AplicacionPago> Aplicaciones => _aplicaciones;
 
-    internal void Aplicar(Guid cuotaId, decimal interes, decimal capital) =>
-        _aplicaciones.Add(new AplicacionPago(Id, cuotaId, interes, capital));
+    public decimal InteresCondonado => _aplicaciones.Sum(a => a.InteresCondonado);
+
+    internal void Aplicar(Guid cuotaId, decimal interes, decimal capital, decimal condonado = 0) =>
+        _aplicaciones.Add(new AplicacionPago(Id, cuotaId, interes, capital, condonado));
 
     internal void RegistrarProrroga(Guid prorrogada, Guid generada)
     {
@@ -178,8 +198,9 @@ public sealed class AplicacionPago : EntidadDeTenant
     {
     }
 
-    internal AplicacionPago(Guid pagoId, Guid cuotaId, decimal interes, decimal capital)
+    internal AplicacionPago(Guid pagoId, Guid cuotaId, decimal interes, decimal capital, decimal condonado)
     {
+        InteresCondonado = condonado;
         PagoId = pagoId;
         CuotaId = cuotaId;
         MontoInteres = interes;
@@ -193,6 +214,8 @@ public sealed class AplicacionPago : EntidadDeTenant
     public decimal MontoInteres { get; private set; }
 
     public decimal MontoCapital { get; private set; }
+
+    public decimal InteresCondonado { get; private set; }
 }
 
 public sealed class EventoPrestamo : EntidadDeTenant

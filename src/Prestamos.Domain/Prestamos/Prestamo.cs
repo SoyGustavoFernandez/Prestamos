@@ -13,6 +13,23 @@ public sealed record LineaAplicacion(Cuota Cuota, decimal SaldoAntes, decimal In
 
 public sealed record VistaProrroga(decimal Monto, Cuota CuotaActual, int NumeroNuevo, DateOnly NuevaFecha, bool FechaEditable);
 
+/// <summary>Lo que un pago total anticipado hace en una cuota.</summary>
+public sealed record LineaLiquidacion(Cuota Cuota, decimal Interes, decimal Capital, decimal Condonado);
+
+/// <summary>Desglose del pago total anticipado (RN-15).</summary>
+public sealed record VistaLiquidacion(
+    decimal SaldoVencido,
+    decimal InteresMes,
+    decimal Capital,
+    decimal InteresAdelantado,
+    decimal Monto,
+    decimal InteresPerdonado,
+    DateOnly? PeriodoDesde,
+    DateOnly? PeriodoHasta,
+    int DiasTranscurridos,
+    int DiasPeriodo,
+    IReadOnlyList<LineaLiquidacion> Lineas);
+
 /// <summary>Agregado raíz. Cronograma, pagos, prórroga, renovación y anulaciones se calculan aquí.</summary>
 public sealed class Prestamo : EntidadDeTenant
 {
@@ -41,6 +58,9 @@ public sealed class Prestamo : EntidadDeTenant
     public Modalidad Modalidad { get; private set; }
 
     public ReglaMensual? ReglaMensual { get; private set; }
+
+    /// <summary>Con <see cref="Prestamos.FormaPagoCapital.AlFinal"/> la tasa es mensual (RN-15).</summary>
+    public FormaPagoCapital FormaPagoCapital { get; private set; }
 
     public int? DiaPagoMensual { get; private set; }
 
@@ -97,6 +117,8 @@ public sealed class Prestamo : EntidadDeTenant
 
     public decimal InteresPendiente => _cuotas.Sum(c => c.InteresPendiente);
 
+    public decimal InteresCondonado => _cuotas.Sum(c => c.InteresCondonado);
+
     public decimal TotalPagado => _pagos.Where(p => !p.Anulado).Sum(p => p.Monto);
 
     public decimal InteresCobrado => _pagos.Where(p => !p.Anulado).Sum(p => p.Aplicaciones.Sum(a => a.MontoInteres));
@@ -116,7 +138,13 @@ public sealed class Prestamo : EntidadDeTenant
 
     public bool TienePagosValidos => _pagos.Any(p => !p.Anulado);
 
-    public bool PuedeProrrogar => EstaVigente && EsPagoUnico && CuotaMasAntigua is { PagadoCapital: 0 };
+    /// <summary>Pago único (RN-08) o, con capital al final, cuando solo queda la última cuota (RN-15).</summary>
+    public bool PuedeProrrogar => EstaVigente
+        && ((EsPagoUnico && CuotaMasAntigua is { PagadoCapital: 0 })
+            || (FormaPagoCapital == FormaPagoCapital.AlFinal
+                && CuotasAbiertas.ToList() is [{ MontoCapital: > 0, PagadoCapital: 0 }]));
+
+    public bool PuedeLiquidar => EstaVigente && FormaPagoCapital == FormaPagoCapital.AlFinal && SaldoPendiente > 0;
 
     public bool PuedeAnular => EstaVigente && !TienePagosValidos;
 
@@ -140,6 +168,7 @@ public sealed class Prestamo : EntidadDeTenant
             DiaPagoMensual = condiciones.Modalidad == Modalidad.Mensual && condiciones.ReglaMensual == Prestamos.ReglaMensual.DiaFijo
                 ? condiciones.DiaPagoMensual
                 : null,
+            FormaPagoCapital = condiciones.FormaPagoCapital,
             NumeroCuotas = condiciones.NumeroCuotas,
             MontoCuotaManual = condiciones.MontoCuotaManual,
             PasoRedondeoAplicado = condiciones.PasoRedondeo,
@@ -215,6 +244,95 @@ public sealed class Prestamo : EntidadDeTenant
         return pago;
     }
 
+    // ---------- Pago total anticipado (RN-15) ----------
+
+    public VistaLiquidacion VistaPreviaLiquidacion(DateOnly fechaPago, CalculoInteres calculo, DateOnly hoy)
+    {
+        ExigirVigente();
+        if (!PuedeLiquidar)
+        {
+            throw new DomainException("liquidacion_no_disponible",
+                "El pago total anticipado solo aplica a préstamos con el capital al final.");
+        }
+
+        ExigirFechaPago(fechaPago, hoy);
+
+        // El mes en curso es la primera cuota que vence desde la fecha de pago; también puede ser una ya prorrogada.
+        var cronograma = _cuotas.Where(c => c.Estado != EstadoCuota.Anulada)
+            .OrderBy(c => c.FechaVencimiento).ThenBy(c => c.Numero).ToList();
+        var indice = cronograma.FindIndex(c => c.FechaVencimiento >= fechaPago);
+        var actual = indice < 0 ? null : cronograma[indice];
+        DateOnly? desde = actual is null ? null : indice == 0 ? FechaEntrega : cronograma[indice - 1].FechaVencimiento;
+        var diasPeriodo = actual is null ? 0 : Math.Max(0, actual.FechaVencimiento.DayNumber - desde!.Value.DayNumber);
+        var dias = actual is null ? 0 : Math.Clamp(fechaPago.DayNumber - desde!.Value.DayNumber, 0, diasPeriodo);
+
+        var vencidas = cronograma.Where(c => c.EstaAbierta && c.FechaVencimiento < fechaPago).ToList();
+        var saldoVencido = vencidas.Sum(c => c.Saldo);
+        var interesMes = 0m;
+        if (actual is { EstaAbierta: true })
+        {
+            var interes = actual.MontoInteres;
+            if (calculo == CalculoInteres.PorDias && dias < diasPeriodo)
+            {
+                interes = Math.Min(interes,
+                    new Dinero(actual.MontoInteres * dias / diasPeriodo).TechoAlPaso(PasoRedondeoAplicado).Valor);
+            }
+
+            interesMes = Math.Max(0, interes - actual.PagadoInteres);
+        }
+
+        var posteriores = indice < 0 ? [] : cronograma.Skip(indice + 1).Where(c => c.Estado != EstadoCuota.Prorrogada).ToList();
+        var capital = cronograma.Where(c => c.EstaAbierta && c.FechaVencimiento >= fechaPago).Sum(c => c.CapitalPendiente);
+
+        // El interés ya adelantado de meses posteriores se descuenta, sin devolver dinero.
+        var adelantado = Math.Min(posteriores.Sum(c => c.PagadoInteres), saldoVencido + interesMes + capital);
+
+        var lineas = vencidas.Select(c => new LineaLiquidacion(c, c.InteresPendiente, c.CapitalPendiente, 0)).ToList();
+        if (actual is { EstaAbierta: true })
+        {
+            lineas.Add(new LineaLiquidacion(actual, interesMes, actual.CapitalPendiente, actual.InteresPendiente - interesMes));
+        }
+
+        var porDescontar = adelantado;
+        foreach (var cuota in posteriores)
+        {
+            var credito = Math.Min(porDescontar, cuota.PagadoInteres);
+            porDescontar -= credito;
+            var linea = new LineaLiquidacion(cuota, -credito, cuota.CapitalPendiente, cuota.InteresPendiente + credito);
+            if (linea.Interes != 0 || linea.Capital != 0 || linea.Condonado != 0)
+            {
+                lineas.Add(linea);
+            }
+        }
+
+        return new VistaLiquidacion(
+            saldoVencido, interesMes, capital, adelantado, saldoVencido + interesMes + capital - adelantado,
+            lineas.Sum(l => l.Condonado), desde, actual?.FechaVencimiento, dias, diasPeriodo, lineas);
+    }
+
+    public Pago Liquidar(DateOnly fechaPago, MedioPago medio, string? nota, CalculoInteres calculo, DateOnly hoy,
+        DateTimeOffset ahora, Idempotencia? idempotencia = null)
+    {
+        var vista = VistaPreviaLiquidacion(fechaPago, calculo, hoy);
+        ValidarPagoManual(fechaPago, medio, hoy);
+
+        var pago = new Pago(Id, fechaPago, vista.Monto, vista.Monto == 0 ? MedioPago.Otro : medio,
+            TipoPago.LiquidacionAnticipada, nota, idempotencia);
+        foreach (var l in vista.Lineas)
+        {
+            pago.Aplicar(l.Cuota.Id, l.Interes, l.Capital, l.Condonado);
+            l.Cuota.Aplicar(l.Interes, l.Capital, fechaPago, l.Condonado);
+        }
+
+        _pagos.Add(pago);
+        Estado = EstadoPrestamo.Cancelado;
+        Revision++;
+        Evento(TipoEvento.PagoRegistrado, ahora,
+            $"Pago total anticipado de S/ {Dinero.Formatear(vista.Monto)}; interés perdonado S/ {Dinero.Formatear(vista.InteresPerdonado)}.");
+        Evento(TipoEvento.Cancelado, ahora, "Préstamo cancelado.");
+        return pago;
+    }
+
     /// <summary>Por qué no se puede anular el pago; null si se puede.</summary>
     public DomainException? MotivoNoAnulable(Pago pago)
     {
@@ -222,6 +340,13 @@ public sealed class Prestamo : EntidadDeTenant
             || Estado is EstadoPrestamo.Renovado or EstadoPrestamo.Anulado)
         {
             return new DomainException("pago_no_anulable", "Este pago no se puede anular.");
+        }
+
+        // La liquidación se calculó sobre los pagos anteriores: primero se anula ella.
+        if (pago.Tipo != TipoPago.LiquidacionAnticipada
+            && _pagos.Any(p => !p.Anulado && p.Tipo == TipoPago.LiquidacionAnticipada))
+        {
+            return new DomainException("pago_no_anulable", "Anule primero el pago total anticipado.");
         }
 
         if (pago.Tipo == TipoPago.SoloInteres)
@@ -299,7 +424,7 @@ public sealed class Prestamo : EntidadDeTenant
         if (!PuedeProrrogar || cuota is null)
         {
             throw new DomainException("prorroga_no_disponible",
-                "Solo se puede pagar solo interés en préstamos de pago único sin capital pagado.");
+                "Solo se puede pagar solo interés en préstamos de pago único, o con capital al final cuando queda la última cuota, sin capital pagado.");
         }
 
         var editable = Modalidad == Modalidad.FechaLibre;
@@ -489,13 +614,17 @@ public sealed class Prestamo : EntidadDeTenant
         }
     }
 
-    private void ValidarPagoManual(DateOnly fechaPago, MedioPago medio, DateOnly hoy)
+    private void ExigirFechaPago(DateOnly fechaPago, DateOnly hoy)
     {
         if (fechaPago > hoy || fechaPago < FechaEntrega)
         {
             throw new DomainException("fecha_pago_invalida", "La fecha de pago debe estar entre la entrega y hoy.");
         }
+    }
 
+    private void ValidarPagoManual(DateOnly fechaPago, MedioPago medio, DateOnly hoy)
+    {
+        ExigirFechaPago(fechaPago, hoy);
         if (medio == MedioPago.LiquidacionRenovacion)
         {
             throw new DomainException("medio_invalido", "Medio de pago no válido.");
@@ -515,7 +644,7 @@ public sealed class Prestamo : EntidadDeTenant
     {
         foreach (var a in pago.Aplicaciones)
         {
-            _cuotas.Single(c => c.Id == a.CuotaId).Revertir(a.MontoInteres, a.MontoCapital);
+            _cuotas.Single(c => c.Id == a.CuotaId).Revertir(a.MontoInteres, a.MontoCapital, a.InteresCondonado);
         }
     }
 

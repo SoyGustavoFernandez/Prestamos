@@ -14,6 +14,13 @@ public enum ReglaMensual
     FinDeMes,
 }
 
+/// <summary>Cómo se devuelve el capital: repartido en las cuotas o todo en la última (RN-15).</summary>
+public enum FormaPagoCapital
+{
+    Repartido,
+    AlFinal,
+}
+
 public enum TipoInteres
 {
     Tasa,
@@ -54,6 +61,14 @@ public enum TipoPago
     Normal,
     SoloInteres,
     LiquidacionRenovacion,
+    LiquidacionAnticipada,
+}
+
+/// <summary>Cómo se cobra el interés del mes en curso al pagar todo antes (RN-15).</summary>
+public enum CalculoInteres
+{
+    MesCompleto,
+    PorDias,
 }
 
 public enum TipoEvento

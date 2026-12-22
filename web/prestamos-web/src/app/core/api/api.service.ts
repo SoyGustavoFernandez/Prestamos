@@ -128,6 +128,18 @@ export class ApiService {
       datos,
     );
   }
+  vistaPreviaLiquidacion(id: string, fechaPago: string, calculoInteres: m.CalculoInteres) {
+    return this.http.post<m.LiquidacionVistaPrevia>(`${BASE}/prestamos/${id}/liquidacion/vista-previa`, {
+      fechaPago,
+      calculoInteres,
+    });
+  }
+  liquidar(id: string, datos: m.LiquidacionNueva) {
+    return this.http.post<{ pago: m.Pago; prestamo: m.PrestamoDetalle }>(
+      `${BASE}/prestamos/${id}/liquidacion`,
+      datos,
+    );
+  }
   vistaPreviaRenovacion(id: string, nuevo: m.CondicionesPrestamo) {
     return this.http.post<m.RenovacionVistaPrevia>(
       `${BASE}/prestamos/${id}/renovacion/vista-previa`,

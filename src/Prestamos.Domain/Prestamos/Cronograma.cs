@@ -14,7 +14,8 @@ public sealed record CondicionesPrestamo(
     decimal? MontoCuotaManual,
     DateOnly FechaEntrega,
     DateOnly? FechaPrimeraCuota,
-    decimal PasoRedondeo);
+    decimal PasoRedondeo,
+    FormaPagoCapital FormaPagoCapital = FormaPagoCapital.Repartido);
 
 public sealed record CuotaPlan(int Numero, DateOnly Fecha, decimal Monto, decimal Capital, decimal Interes);
 
@@ -41,6 +42,11 @@ public sealed record Cronograma(
     public static Cronograma Generar(CondicionesPrestamo c)
     {
         Validar(c);
+        if (c.FormaPagoCapital == FormaPagoCapital.AlFinal)
+        {
+            return CapitalAlFinal(c);
+        }
+
         var total = c.TipoInteres switch
         {
             TipoInteres.Tasa => Dinero.Redondear(c.Capital * (1 + c.TasaInteres!.Value)),
@@ -58,15 +64,24 @@ public sealed record Cronograma(
 
         var montos = Enumerable.Repeat(cuotaBase, n - 1).Append(ultima).ToArray();
         var capitales = RepartirCapital(montos, c.Capital, total);
+        return new Cronograma(c.Capital, total - c.Capital, total, c.PasoRedondeo, cuotaBase, Planificar(c, montos, capitales));
+    }
+
+    /// <summary>Cada cuota lleva el interés del mes sobre todo el capital; la última, además, el capital (RN-15).</summary>
+    private static Cronograma CapitalAlFinal(CondicionesPrestamo c)
+    {
+        var n = c.NumeroCuotas;
+        var interes = new Dinero(c.Capital * c.TasaInteres!.Value).TechoAlPaso(c.PasoRedondeo).Valor;
+        var capitales = Enumerable.Repeat(0m, n - 1).Append(c.Capital).ToArray();
+        var montos = capitales.Select(capital => capital + interes).ToArray();
+        return new Cronograma(c.Capital, interes * n, c.Capital + (interes * n), c.PasoRedondeo, interes, Planificar(c, montos, capitales));
+    }
+
+    private static CuotaPlan[] Planificar(CondicionesPrestamo c, decimal[] montos, decimal[] capitales)
+    {
         var primera = PrimeraFecha(c);
-
-        var cuotas = new CuotaPlan[n];
-        for (var i = 0; i < n; i++)
-        {
-            cuotas[i] = new CuotaPlan(i + 1, FechaDeCuota(c, primera, i), montos[i], capitales[i], montos[i] - capitales[i]);
-        }
-
-        return new Cronograma(c.Capital, total - c.Capital, total, c.PasoRedondeo, cuotaBase, cuotas);
+        return [.. montos.Select((monto, i) =>
+            new CuotaPlan(i + 1, FechaDeCuota(c, primera, i), monto, capitales[i], monto - capitales[i]))];
     }
 
     /// <summary>Fecha efectiva de la primera cuota: la enviada o la de RN-02, ajustada en Mensual (D-F13).</summary>
@@ -162,6 +177,11 @@ public sealed record Cronograma(
             throw Invalidas("Indique el día de pago mensual.");
         }
 
+        if (c.FormaPagoCapital == FormaPagoCapital.AlFinal)
+        {
+            ValidarCapitalAlFinal(c);
+        }
+
         if (c.Modalidad == Modalidad.FechaLibre && !(c.FechaPrimeraCuota > c.FechaEntrega))
         {
             throw Invalidas("La fecha de pago debe ser posterior a la entrega.");
@@ -170,6 +190,24 @@ public sealed record Cronograma(
         if (c.FechaPrimeraCuota is not null && PrimeraFecha(c) < c.FechaEntrega)
         {
             throw Invalidas("La primera cuota no puede ser anterior a la entrega.");
+        }
+    }
+
+    private static void ValidarCapitalAlFinal(CondicionesPrestamo c)
+    {
+        if (c.Modalidad != Modalidad.Mensual)
+        {
+            throw Invalidas("El capital al final solo se permite en la modalidad mensual.");
+        }
+
+        if (c.TipoInteres != TipoInteres.Tasa || c.TasaInteres is not > 0)
+        {
+            throw Invalidas("El capital al final exige una tasa de interés mensual mayor que 0.");
+        }
+
+        if (c.NumeroCuotas < 2)
+        {
+            throw Invalidas("El capital al final exige al menos 2 cuotas.");
         }
     }
 

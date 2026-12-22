@@ -25,6 +25,7 @@ describe('condiciones del préstamo', () => {
       diaPagoMensual: null,
       numeroCuotas: 30,
       montoCuotaManual: null,
+      formaPagoCapital: 'Repartido',
       fechaEntrega: '2026-12-20',
       fechaPrimeraCuota: '2026-12-21',
       notas: null,
@@ -42,6 +43,26 @@ describe('condiciones del préstamo', () => {
     form.controls.fechaPrimeraCuota.setValue(aFecha('2027-01-20'));
     expect(form.valid).toBe(true);
     expect(aCondiciones(form).numeroCuotas).toBe(1);
+  });
+
+  it('solo ofrece el capital al final en mensual, con tasa y 2 cuotas o más', () => {
+    const form = crear();
+    const forma = form.controls.formaPagoCapital;
+    form.patchValue({ capital: '100', tasaInteres: 0.2 });
+    expect(forma.enabled).toBe(false);
+
+    form.controls.modalidad.setValue('Mensual');
+    form.patchValue({ numeroCuotas: 3, diaPagoMensual: 15, formaPagoCapital: 'AlFinal' });
+    expect(forma.enabled).toBe(true);
+    expect(aCondiciones(form).formaPagoCapital).toBe('AlFinal');
+
+    form.controls.numeroCuotas.setValue(1);
+    expect(forma.enabled).toBe(false);
+    expect(aCondiciones(form).formaPagoCapital).toBe('Repartido');
+
+    form.controls.numeroCuotas.setValue(3);
+    form.controls.tipoInteres.setValue('SinInteres');
+    expect(forma.enabled).toBe(false);
   });
 
   it('respeta la primera cuota editada por el usuario', () => {

@@ -69,9 +69,10 @@ internal static class ContratoMapeo
         var inv = CultureInfo.InvariantCulture;
         string F(DateOnly d) => d.ToString("dd/MM/yyyy", inv);
         var cuotas = p.Cuotas.Where(x => x.Estado != EstadoCuota.Anulada).OrderBy(x => x.Numero).ToList();
+        var alFinal = p.FormaPagoCapital == FormaPagoCapital.AlFinal;
         var tasa = p.TipoInteres switch
         {
-            TipoInteres.Tasa => (p.TasaInteres!.Value * 100).ToString("0.##", inv) + "%",
+            TipoInteres.Tasa => (p.TasaInteres!.Value * 100).ToString("0.##", inv) + (alFinal ? "% mensual" : "%"),
             TipoInteres.SinInteres => "0%",
             _ => "interés pactado",
         };
@@ -84,9 +85,12 @@ internal static class ContratoMapeo
             ["Prestamo.CapitalEnLetras"] = NumeroEnLetras.Soles(p.Capital),
             ["Prestamo.Total"] = Dinero.Formatear(p.Total),
             ["Prestamo.TasaInteres"] = tasa,
-            ["Prestamo.Modalidad"] = p.Modalidad == Modalidad.FechaLibre ? "Fecha libre" : p.Modalidad.ToString(),
+            ["Prestamo.Modalidad"] = p.Modalidad == Modalidad.FechaLibre ? "Fecha libre"
+                : alFinal ? "Mensual (solo interés; capital al final)"
+                : p.Modalidad.ToString(),
             ["Prestamo.NumeroCuotas"] = cuotas.Count.ToString(inv),
-            ["Prestamo.MontoCuota"] = Dinero.Formatear(cuotas.Count > 0 ? cuotas[0].Monto : 0),
+            ["Prestamo.MontoCuota"] = Dinero.Formatear(cuotas.Count > 0 ? cuotas[0].Monto : 0)
+                + (alFinal && cuotas.Count > 0 ? $" (la última, S/ {Dinero.Formatear(cuotas[^1].Monto)})" : string.Empty),
             ["Prestamo.FechaEntrega"] = F(p.FechaEntrega),
             ["Prestamo.FechaPrimeraCuota"] = F(cuotas.Count > 0 ? cuotas[0].FechaVencimiento : p.FechaPrimeraCuota),
             ["Prestamo.FechaUltimaCuota"] = F(cuotas.Count > 0 ? cuotas[^1].FechaVencimiento : p.FechaPrimeraCuota),

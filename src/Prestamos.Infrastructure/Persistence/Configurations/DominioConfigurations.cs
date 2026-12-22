@@ -36,6 +36,7 @@ internal sealed class PrestamoConfiguration : IEntityTypeConfiguration<Prestamo>
         b.Property(x => x.Id).ValueGeneratedNever();
         b.Property(x => x.Codigo).HasMaxLength(20).IsUnicode(false);
         b.Property(x => x.TasaInteres).HasPrecision(5, 4);
+        b.Property(x => x.FormaPagoCapital).HasDefaultValue(FormaPagoCapital.Repartido);
         b.Property(x => x.Notas).HasMaxLength(1000);
         b.Property(x => x.RowVersion).IsRowVersion();
         b.Ignore(x => x.EstaVigente);
@@ -47,6 +48,8 @@ internal sealed class PrestamoConfiguration : IEntityTypeConfiguration<Prestamo>
         b.Ignore(x => x.InteresPendiente);
         b.Ignore(x => x.TotalPagado);
         b.Ignore(x => x.InteresCobrado);
+        b.Ignore(x => x.InteresCondonado);
+        b.Ignore(x => x.PuedeLiquidar);
         b.Ignore(x => x.ProximoVencimiento);
         b.Ignore(x => x.CuotasPagadas);
         b.Ignore(x => x.TotalCuotas);
@@ -91,6 +94,7 @@ internal sealed class PagoConfiguration : IEntityTypeConfiguration<Pago>
         b.ToTable("Pagos");
         b.Property(x => x.Id).ValueGeneratedNever();
         b.Property(x => x.Nota).HasMaxLength(500);
+        b.Ignore(x => x.InteresCondonado);
         b.Property(x => x.MotivoAnulacion).HasMaxLength(250);
         b.Property(x => x.IdempotencyHuella).HasMaxLength(64).IsUnicode(false);
         b.HasIndex(x => new { x.TenantId, x.IdempotencyKey }).IsUnique().HasFilter("[IdempotencyKey] IS NOT NULL");
