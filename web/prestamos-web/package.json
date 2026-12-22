@@ -35,7 +35,14 @@
     "jsdom": "^28.0.0",
     "prettier": "^3.8.1",
     "typescript": "~5.9.2",
-    "typescript-eslint": "8.59.2",
+    "typescript-eslint": "8.77.0",
     "vitest": "^4.0.8"
+  },
+  "overrides": {
+    "tar": "^8.1.12",
+    "semver@^7.0.0": "^7.8.6",
+    "minimatch@^10.0.0": "^11.0.19",
+    "css-what": "^8.1.0",
+    "glob@^13.0.0": "^14.0.9"
   }
 }

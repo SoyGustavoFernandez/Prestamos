@@ -26,7 +26,8 @@ internal sealed class ActualizarConfiguracionValidator : AbstractValidator<Actua
     {
         RuleFor(x => x.Datos.NombreNegocio).NotEmpty().WithMessage("Ingrese el nombre del negocio.")
             .Length(2, 150).WithMessage("Debe tener entre 2 y 150 caracteres.");
-        RuleFor(x => x.Datos.TasasDisponibles).NotNull().Must(t => t.Count is >= 1 and <= 10 && t.Distinct().Count() == t.Count)
+        RuleFor(x => x.Datos.TasasDisponibles).Cascade(CascadeMode.Stop)
+            .NotNull().WithMessage("Indique entre 1 y 10 tasas distintas.").Must(t => t.Count is >= 1 and <= 10 && t.Distinct().Count() == t.Count)
             .WithMessage("Indique entre 1 y 10 tasas distintas.");
         RuleForEach(x => x.Datos.TasasDisponibles).Must(t => t is > 0 and <= 10).WithMessage("Cada tasa debe ser mayor a 0 y como máximo 10.");
         RuleFor(x => x.Datos.PasoRedondeo).Must(p => Cronograma.PasosValidos.Contains(p))

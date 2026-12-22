@@ -33,7 +33,8 @@ public static class ApiSetup
         builder.WebHost.ConfigureKestrel(k =>
         {
             k.AddServerHeader = false;
-            k.Limits.MaxRequestBodySize = 11 * 1024 * 1024;
+            // Solo la subida del contrato firmado admite más (RequestSizeLimit en su endpoint).
+            k.Limits.MaxRequestBodySize = 1024 * 1024;
         });
 
         services.AddApplication();
@@ -56,6 +57,7 @@ public static class ApiSetup
     public static void UseApi(this WebApplication app)
     {
         var configuration = app.Configuration;
+        ConfiguracionSegura.Exigir(configuration, app.Environment);
 
         if (configuration.GetValue<bool>("ForwardedHeaders:Enabled"))
         {

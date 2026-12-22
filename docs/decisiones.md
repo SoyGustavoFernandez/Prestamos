@@ -37,3 +37,6 @@
 | 20/12/2026 | D-B05 `datetime` se serializa en UTC con sufijo `Z`; `GET /prestamos` ordena por `fechaEntrega` desc y luego código desc | Offset local | Contrato §1. |
 | 20/12/2026 | D-B06 Archivos: `413 archivo_muy_grande` por encima de 10 MB; `415 tipo_no_permitido` si los *magic bytes* no son PDF/JPG/PNG/WEBP (se ignora el Content-Type declarado y el nombre) | Confiar en el Content-Type | Arquitectura §5. |
 | 21/12/2026 | D-UX01 El manifest de la PWA usa `orientation: any`; en celular y tablet los listados largos son tarjetas compactas de dos columnas | `portrait`; tarjetas de una columna | La app se usa también en tablet y escritorio; docs/03 §4. |
+| 21/12/2026 | D-S01 Los inicios de sesión de una misma cuenta se atienden de uno en uno con `sp_getapplock` | Reintentar el contador ante conflictos; candado en memoria | Que el bloqueo no se evada en paralelo, también con varias instancias. |
+| 21/12/2026 | D-S02 `{{Cronograma}}` como máximo 3 veces; total y cuota manual hasta 110 000 000; `page` hasta 1 000 000; cuerpo de petición de 1 MB salvo la subida de archivos | Sin topes | Evitar agotamiento de memoria y errores 500. |
+| 21/12/2026 | D-S03 Fuera de `Development` y `Testing` la API no arranca con valores de desarrollo | Solo documentarlo | Las claves del repositorio son públicas. |

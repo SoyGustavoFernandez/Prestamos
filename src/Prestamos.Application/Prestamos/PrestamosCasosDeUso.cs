@@ -47,11 +47,13 @@ internal class CondicionesValidator<T> : AbstractValidator<T>
         When(x => x.TipoInteres == TipoInteres.Manual, () =>
             RuleFor(x => x.TotalManual).NotNull().WithMessage("Ingrese el total a devolver.")
                 .Must((x, t) => t >= x.Capital).WithMessage("El total no puede ser menor que el capital.")
+                .Must(t => t is null || t <= ImporteMaximo).WithMessage("El total es demasiado grande.")
                 .Must(t => t is null || DosDecimales(t.Value)).WithMessage("Use como máximo 2 decimales."));
         RuleFor(x => x.MontoCuotaManual)
             .Must(m => m is null || (m > 0 && DosDecimales(m.Value))).WithMessage("Debe ser mayor a 0, con 2 decimales como máximo.")
             .Must((x, m) => m is null || x.TipoInteres == TipoInteres.Manual)
-            .WithMessage("El monto de cuota solo se puede indicar con total manual.");
+            .WithMessage("El monto de cuota solo se puede indicar con total manual.")
+            .Must(m => m is null || m <= ImporteMaximo).WithMessage("El monto es demasiado grande.");
 
         RuleFor(x => x.NumeroCuotas).InclusiveBetween(1, Cronograma.CuotasMaximas)
             .WithMessage("Debe estar entre 1 y 730.");
@@ -83,6 +85,9 @@ internal class CondicionesValidator<T> : AbstractValidator<T>
         RuleFor(x => x.Notas).MaximumLength(1000).WithMessage("Máximo 1000 caracteres.");
     }
 
+    /// <summary>Capital máximo con la tasa máxima (1000 %).</summary>
+    private const decimal ImporteMaximo = Cronograma.CapitalMaximo * 11;
+
     private static bool DosDecimales(decimal valor) => Dinero.Redondear(valor) == valor;
 }
 
@@ -98,7 +103,8 @@ internal sealed class ListarPrestamosValidator : AbstractValidator<ListarPrestam
 {
     public ListarPrestamosValidator()
     {
-        RuleFor(x => x.Page).GreaterThanOrEqualTo(1).When(x => x.Page is not null).WithMessage("Debe ser 1 o mayor.");
+        RuleFor(x => x.Page).InclusiveBetween(1, Util.PaginaNumeroMaximo).When(x => x.Page is not null)
+            .WithMessage("Debe estar entre 1 y 1,000,000.");
         RuleFor(x => x.PageSize).InclusiveBetween(1, Util.PaginaMaxima).When(x => x.PageSize is not null)
             .WithMessage("Debe estar entre 1 y 100.");
     }

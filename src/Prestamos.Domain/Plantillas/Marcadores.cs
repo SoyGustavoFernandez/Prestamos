@@ -7,6 +7,8 @@ public static partial class Marcadores
 {
     public const string Cronograma = "Cronograma";
 
+    public const int CronogramaMaximo = 3;
+
     public static readonly IReadOnlySet<string> Mensaje = new HashSet<string>
     {
         "Cliente.Nombre", "Cuota.Monto", "Cuota.Saldo", "Cuota.Fecha", "Cuota.Numero",
@@ -38,6 +40,9 @@ public static partial class Marcadores
 
     public static IEnumerable<string> Desconocidos(string plantilla, IReadOnlySet<string> permitidos) =>
         Patron().Matches(plantilla).Select(m => m.Groups[1].Value.Trim()).Where(n => !permitidos.Contains(n)).Distinct();
+
+    public static int Veces(string plantilla, string marcador) =>
+        Patron().Matches(plantilla).Count(m => m.Groups[1].Value.Trim() == marcador);
 
     /// <summary>Una sola pasada: el texto sustituido no se vuelve a interpretar.</summary>
     public static string Reemplazar(string plantilla, IReadOnlyDictionary<string, string> valores) =>

@@ -41,7 +41,10 @@ internal static class ContenidoPlantilla
             .WithMessage("Hay marcadores desconocidos en el contrato.")
             .Must(c => (c ?? string.Empty).Split('\n')
                 .All(l => !l.Contains("{{Cronograma}}", StringComparison.Ordinal) || l.Trim() == "{{Cronograma}}"))
-            .WithMessage("El marcador {{Cronograma}} debe ir solo en una línea.");
+            .WithMessage("El marcador {{Cronograma}} debe ir solo en una línea.")
+            // Cada aparición repite hasta 730 filas: sin tope, una plantilla agota la memoria al generar el PDF.
+            .Must(c => Marcadores.Veces(c ?? string.Empty, Marcadores.Cronograma) <= Marcadores.CronogramaMaximo)
+            .WithMessage("El marcador {{Cronograma}} puede usarse como máximo 3 veces.");
 }
 
 internal sealed class GuardarPlantillaContratoValidator : AbstractValidator<GuardarPlantillaContratoCommand>

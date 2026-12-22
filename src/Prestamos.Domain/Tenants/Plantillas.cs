@@ -69,7 +69,8 @@ public sealed class PlantillaContrato : EntidadDeTenant
     public PlantillaContrato(int version, string contenido)
     {
         if (string.IsNullOrWhiteSpace(contenido) || contenido.Length > ContenidoMaximo
-            || Marcadores.Desconocidos(contenido, Marcadores.NombresContrato).Any())
+            || Marcadores.Desconocidos(contenido, Marcadores.NombresContrato).Any()
+            || Marcadores.Veces(contenido, Marcadores.Cronograma) > Marcadores.CronogramaMaximo)
         {
             throw new DomainException("plantilla_invalida", "La plantilla del contrato no es válida.");
         }

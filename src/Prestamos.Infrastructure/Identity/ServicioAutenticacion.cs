@@ -1,7 +1,9 @@
+using System.Data;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -80,19 +82,29 @@ internal sealed class ServicioAutenticacion(
         var usuario = await usuarios.FindByEmailAsync(email.Trim());
         if (usuario is null)
         {
-            // Mismo coste que con un usuario real, para no revelar qué correos existen.
-            usuarios.PasswordHasher.VerifyHashedPassword(UsuarioFicticio, HashFicticio, password);
+            VerificarEnVano(password);
             throw CredencialesInvalidas();
         }
 
+        // Los intentos sobre una misma cuenta se atienden de uno en uno (también entre instancias): en paralelo,
+        // todos verían la cuenta sin bloquear y los fallos se perderían por conflicto de concurrencia.
+        await using var transaccion = await db.Database.BeginTransactionAsync(ct);
+        if (!await BloquearCuentaAsync(usuario.Id, ct))
+        {
+            throw CredencialesInvalidas();
+        }
+
+        await db.Entry(usuario).ReloadAsync(ct);
         if (await usuarios.IsLockedOutAsync(usuario))
         {
+            VerificarEnVano(password);
             throw CredencialesInvalidas();
         }
 
         if (!await usuarios.CheckPasswordAsync(usuario, password))
         {
             await usuarios.AccessFailedAsync(usuario);
+            await transaccion.CommitAsync(ct);
             throw CredencialesInvalidas();
         }
 
@@ -100,7 +112,23 @@ internal sealed class ServicioAutenticacion(
         var tenant = await TenantActivoAsync(usuario.TenantId, ct);
         var sesion = CrearSesion(usuario, tenant, Guid.CreateVersion7());
         await db.SaveChangesAsync(ct);
+        await transaccion.CommitAsync(ct);
         return sesion;
+    }
+
+    /// <summary>Mismo coste que verificar una contraseña real, para no revelar qué correos existen.</summary>
+    private void VerificarEnVano(string password) =>
+        usuarios.PasswordHasher.VerifyHashedPassword(UsuarioFicticio, HashFicticio, password);
+
+    /// <summary>Bloqueo de aplicación de SQL Server; se libera al terminar la transacción.</summary>
+    private async Task<bool> BloquearCuentaAsync(Guid usuarioId, CancellationToken ct)
+    {
+        var resultado = new SqlParameter("@r", SqlDbType.Int) { Direction = ParameterDirection.Output };
+        await db.Database.ExecuteSqlRawAsync(
+            "EXEC @r = sp_getapplock @Resource = @recurso, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000",
+            [resultado, new SqlParameter("@recurso", $"login:{usuarioId:N}")],
+            ct);
+        return (int)resultado.Value >= 0;
     }
 
     public async Task<Sesion> RefrescarAsync(string? refreshToken, CancellationToken ct)

@@ -23,7 +23,8 @@ internal sealed class BuscarClientesValidator : AbstractValidator<BuscarClientes
 {
     public BuscarClientesValidator()
     {
-        RuleFor(x => x.Page).GreaterThanOrEqualTo(1).When(x => x.Page is not null).WithMessage("Debe ser 1 o mayor.");
+        RuleFor(x => x.Page).InclusiveBetween(1, Util.PaginaNumeroMaximo).When(x => x.Page is not null)
+            .WithMessage("Debe estar entre 1 y 1,000,000.");
         RuleFor(x => x.PageSize).InclusiveBetween(1, Util.PaginaMaxima).When(x => x.PageSize is not null)
             .WithMessage("Debe estar entre 1 y 100.");
         RuleFor(x => x.Texto).MaximumLength(100).WithMessage("Máximo 100 caracteres.");

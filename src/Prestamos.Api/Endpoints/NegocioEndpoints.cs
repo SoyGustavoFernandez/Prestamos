@@ -1,4 +1,5 @@
 using FluentValidation;
+using Microsoft.AspNetCore.Mvc;
 using Prestamos.Api.Infrastructure;
 using Prestamos.Application.Clientes;
 using Prestamos.Application.Configuracion;
@@ -47,11 +48,13 @@ internal sealed class ConfiguracionEndpoints : IEndpointModule
         var plantillas = api.MapGroup("/plantillas-mensaje").WithTags("Configuración");
         plantillas.MapGet("", async (ISender s, CancellationToken ct) =>
             Results.Ok(await s.Send(new ListarPlantillasMensajeQuery(), ct)));
-        plantillas.MapPut("/{tipo}", async (TipoMensaje tipo, CambiarPlantillaBody body, ISender s, CancellationToken ct) =>
-            Results.Ok(await s.Send(new CambiarPlantillaMensajeCommand(tipo, body.Contenido), ct)));
-        plantillas.MapPost("/{tipo}/restaurar", async (TipoMensaje tipo, ISender s, CancellationToken ct) =>
-            Results.Ok(await s.Send(new RestaurarPlantillaMensajeCommand(tipo), ct)));
+        plantillas.MapPut("/{tipo}", async (string tipo, CambiarPlantillaBody body, ISender s, CancellationToken ct) =>
+            Results.Ok(await s.Send(new CambiarPlantillaMensajeCommand(Tipo(tipo), body.Contenido), ct)));
+        plantillas.MapPost("/{tipo}/restaurar", async (string tipo, ISender s, CancellationToken ct) =>
+            Results.Ok(await s.Send(new RestaurarPlantillaMensajeCommand(Tipo(tipo)), ct)));
     }
+
+    private static TipoMensaje Tipo(string texto) => Peticion.Enumerado<TipoMensaje>(texto, "tipo")!.Value;
 
     private sealed record CambiarPlantillaBody(string Contenido);
 }
@@ -160,7 +163,9 @@ internal sealed class PrestamosEndpoints : IEndpointModule
             using var memoria = new MemoryStream((int)archivo.Length);
             await archivo.CopyToAsync(memoria, ct);
             return Results.Ok(await s.Send(new AdjuntarContratoFirmadoCommand(id, memoria.ToArray()), ct));
-        }).DisableAntiforgery().Produces<ContratoDto>();
+        }).DisableAntiforgery()
+            .WithMetadata(new RequestSizeLimitAttribute(AdjuntarContratoFirmadoHandlerLimite + (1024 * 1024)))
+            .Produces<ContratoDto>();
     }
 
     private const int AdjuntarContratoFirmadoHandlerLimite = 10 * 1024 * 1024;

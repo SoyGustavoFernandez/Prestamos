@@ -276,7 +276,7 @@ Para pagar desde el tablero, el frontend primero lee `GET /prestamos/{id}` (obti
 
 `PlantillaContrato` = `{ version: int, contenido: string, actualizadaEn: datetime, marcadores: [{ marcador: string, descripcion: string }] }`
 
-Markdown restringido: `#`, `##`, `###`, párrafos, `**negrita**`, `*cursiva*`, listas `-` y `1.`, `---`, y los marcadores de RN-11 (`{{Cronograma}}` solo en una línea propia). Sin HTML, enlaces ni imágenes. Marcador desconocido → `400 validacion`. `contenido` ≤ 20 000 caracteres.
+Markdown restringido: `#`, `##`, `###`, párrafos, `**negrita**`, `*cursiva*`, listas `-` y `1.`, `---`, y los marcadores de RN-11 (`{{Cronograma}}` solo en una línea propia y como máximo 3 veces). Sin HTML, enlaces ni imágenes. Marcador desconocido → `400 validacion`. `contenido` ≤ 20 000 caracteres.
 
 | Método y ruta | Cuerpo | Respuesta |
 |---|---|---|

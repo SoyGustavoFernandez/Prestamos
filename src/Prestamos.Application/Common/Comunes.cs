@@ -26,6 +26,9 @@ public static class Util
 {
     public const int PaginaMaxima = 100;
 
+    /// <summary>Tope de `page`: evita que el desplazamiento (page-1)*pageSize desborde.</summary>
+    public const int PaginaNumeroMaximo = 1_000_000;
+
     /// <summary>Versión opaca para el cliente (rowversion en base64).</summary>
     public static string Version(byte[] rowVersion) => Convert.ToBase64String(rowVersion);
 

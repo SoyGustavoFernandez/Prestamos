@@ -80,6 +80,9 @@ internal sealed partial class ApiExceptionHandler(IProblemDetailsService problem
             case BadHttpRequestException b:
                 return Crear(b.StatusCode, null, "La petición no tiene un formato válido.");
 
+            case InvalidDataException:
+                return Crear(400, "validacion", "La petición no tiene un formato válido.");
+
             case DomainException d:
                 var regla = Crear(422, d.Codigo, d.Message);
                 foreach (var (clave, valor) in d.Datos)
