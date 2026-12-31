@@ -61,6 +61,11 @@ jobs:
       GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
       IMAGE: ${{ needs.publish.outputs.image }}
       GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+      # Recuperación de contraseña. La cuenta y la clave van como secretos: los registros de este repositorio son públicos.
+      APP_URL: ${{ vars.APP_URL }}
+      SMTP_HOST: ${{ vars.SMTP_HOST }}
+      SMTP_USER: ${{ secrets.SMTP_USER }}
+      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
     steps:
       # Lo que Azure debe aceptar (infra/setup-uat.ps1 -Subject). Son identificadores, no un token.
       - name: Show the OIDC subject
@@ -80,7 +85,19 @@ jobs:
           if [ -n "$GHCR_TOKEN" ]; then
             az containerapp registry set --resource-group "$RESOURCE_GROUP" --name "$APP_NAME" --server ghcr.io --username "$GITHUB_REPOSITORY_OWNER" --password "$GHCR_TOKEN" --output none
           fi
-          az containerapp update --resource-group "$RESOURCE_GROUP" --name "$APP_NAME" --image "$IMAGE" ${GOOGLE_CLIENT_ID:+--set-env-vars "Auth__Google__ClientId=$GOOGLE_CLIENT_ID"} --output none
+          ajustes=()
+          if [ -n "$GOOGLE_CLIENT_ID" ]; then
+            ajustes+=("Auth__Google__ClientId=$GOOGLE_CLIENT_ID")
+          fi
+          if [ -n "$APP_URL" ] && [ -n "$SMTP_HOST" ] && [ -n "$SMTP_USER" ] && [ -n "$SMTP_PASSWORD" ]; then
+            az containerapp secret set --resource-group "$RESOURCE_GROUP" --name "$APP_NAME" --secrets "smtp-password=$SMTP_PASSWORD" --output none
+            ajustes+=("App__UrlPublica=$APP_URL" "Correo__Host=$SMTP_HOST" "Correo__Usuario=$SMTP_USER" "Correo__Clave=secretref:smtp-password")
+          fi
+          if [ ${#ajustes[@]} -gt 0 ]; then
+            az containerapp update --resource-group "$RESOURCE_GROUP" --name "$APP_NAME" --image "$IMAGE" --set-env-vars "${ajustes[@]}" --output none
+          else
+            az containerapp update --resource-group "$RESOURCE_GROUP" --name "$APP_NAME" --image "$IMAGE" --output none
+          fi
 
       # La base gratuita se pausa sola: la primera comprobación puede tardar un par de minutos.
       - name: Check health

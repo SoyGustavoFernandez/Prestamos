@@ -32,6 +32,19 @@ git push origin HEAD:uat
 
 Definir en GitHub la variable de repositorio `GOOGLE_CLIENT_ID` (Settings → Secrets and variables → Actions → Variables); el despliegue la pasa a la Container App. La URL publicada debe estar en los orígenes autorizados del cliente OAuth.
 
+## Recuperar la contraseña
+
+El despliegue activa la opción solo si están los cuatro valores en GitHub (Settings → Secrets and variables → Actions):
+
+| Nombre | Tipo | Valor |
+|---|---|---|
+| `APP_URL` | variable | Dirección pública, con `https://` |
+| `SMTP_HOST` | variable | `smtp.gmail.com` |
+| `SMTP_USER` | secreto | Cuenta que envía |
+| `SMTP_PASSWORD` | secreto | Contraseña de aplicación |
+
+La clave se guarda como secreto `smtp-password` de la Container App. Se usa el puerto 587. Quitar un valor no borra la configuración ya aplicada en Azure.
+
 ## Preparación única
 
 1. Crear en GitHub, con la cuenta `soygustavofernandez`, el repositorio `Prestamos`, vacío. Hoy es **público**.

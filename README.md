@@ -219,4 +219,4 @@ Se activa al configurar un servidor de correo en `.env` (`SMTP_HOST`, `SMTP_PORT
 
 Con Gmail: active la verificación en dos pasos, cree una contraseña de aplicación y use `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USER` con la cuenta y `SMTP_PASSWORD` con esa contraseña. Después, `docker compose up -d`.
 
-En otros ambientes, la configuración equivale a `Correo__Host`, `Correo__Puerto`, `Correo__Usuario`, `Correo__Clave` (como secreto), `Correo__Remitente` y `App__UrlPublica`. El despliegue de UAT todavía no las define.
+En otros ambientes, la configuración equivale a `Correo__Host`, `Correo__Puerto`, `Correo__Usuario`, `Correo__Clave` (como secreto), `Correo__Remitente` y `App__UrlPublica`. En UAT se definen desde GitHub ([docs/despliegue-uat.md](docs/despliegue-uat.md)).
