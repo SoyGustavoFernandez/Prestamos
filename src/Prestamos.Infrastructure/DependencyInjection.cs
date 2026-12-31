@@ -34,6 +34,7 @@ public static class DependencyInjection
             })
             .AddEntityFrameworkStores<PrestamosDbContext>();
         services.AddScoped<IServicioAutenticacion, ServicioAutenticacion>();
+        services.AddSingleton<IVerificadorGoogle, VerificadorGoogle>();
         services.AddScoped<IPrestamosRepositorio, PrestamosRepositorio>();
         services.AddScoped<IClientesRepositorio, ClientesRepositorio>();
         services.AddScoped<IConfiguracionRepositorio, ConfiguracionRepositorio>();

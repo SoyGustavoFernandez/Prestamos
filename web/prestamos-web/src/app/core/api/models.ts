@@ -39,6 +39,11 @@ export interface AuthResponse {
   usuario: Usuario;
 }
 
+export interface Acceso {
+  googleClientId: string | null;
+  conContrasena: boolean;
+}
+
 export interface Registro {
   nombreNegocio: string;
   nombre: string;

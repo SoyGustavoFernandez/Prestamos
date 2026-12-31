@@ -28,6 +28,10 @@ Un push a la rama `uat` ejecuta `.github/workflows/deploy-uat.yml`: CI, imagen e
 git push origin HEAD:uat
 ```
 
+## Acceso con Google
+
+Definir en GitHub la variable de repositorio `GOOGLE_CLIENT_ID` (Settings → Secrets and variables → Actions → Variables); el despliegue la pasa a la Container App. La URL publicada debe estar en los orígenes autorizados del cliente OAuth.
+
 ## Preparación única
 
 1. Crear en GitHub, con la cuenta `soygustavofernandez`, el repositorio `Prestamos`, vacío. Hoy es **público**.

@@ -9,6 +9,9 @@ public sealed record RegistrarCommand(string NombreNegocio, string Nombre, strin
 
 public sealed record LoginCommand(string Email, string Password) : IRequest<Sesion>;
 
+/// <summary>`Credential` es el ID token que entrega el botón de Google. `NombreNegocio` solo se pide la primera vez.</summary>
+public sealed record IniciarConGoogleCommand(string Credential, string? NombreNegocio) : IRequest<Sesion>;
+
 public sealed record RefrescarCommand(string? RefreshToken) : IRequest<Sesion>;
 
 public sealed record CerrarSesionCommand(string? RefreshToken) : IRequest<Unit>;
@@ -40,6 +43,23 @@ internal sealed class LoginValidator : AbstractValidator<LoginCommand>
         RuleFor(x => x.Email).NotEmpty().WithMessage("Ingrese el correo.").MaximumLength(256);
         RuleFor(x => x.Password).NotEmpty().WithMessage("Ingrese la contraseña.").MaximumLength(128);
     }
+}
+
+internal sealed class IniciarConGoogleValidator : AbstractValidator<IniciarConGoogleCommand>
+{
+    public IniciarConGoogleValidator()
+    {
+        RuleFor(x => x.Credential).NotEmpty().WithMessage("Falta la respuesta de Google.").MaximumLength(4096);
+        RuleFor(x => x.NombreNegocio)
+            .Must(n => n is null || n.Trim().Length is >= 2 and <= Tenant.NombreMaximo)
+            .WithMessage("Debe tener entre 2 y 150 caracteres.");
+    }
+}
+
+internal sealed class IniciarConGoogleHandler(IServicioAutenticacion auth) : IRequestHandler<IniciarConGoogleCommand, Sesion>
+{
+    public Task<Sesion> Handle(IniciarConGoogleCommand request, CancellationToken ct) =>
+        auth.IniciarConGoogleAsync(request, ct);
 }
 
 internal sealed class RegistrarHandler(IServicioAutenticacion auth) : IRequestHandler<RegistrarCommand, Sesion>

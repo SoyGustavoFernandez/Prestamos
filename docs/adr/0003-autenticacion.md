@@ -8,4 +8,6 @@
 
 **Mismo origen.** nginx (compose) y el proxy de `ng serve` publican `/api` junto a la app: sin CORS. En producción (Static Web Apps + API separada) habrá que enlazar el backend al mismo origen o configurar CORS y revisar SameSite.
 
+**Google (31/12/2026).** Además de correo y contraseña, se acepta el ID token de Google Identity Services (`openid email profile`), validado en la API (firma, emisor, vigencia, `aud`). No hay secreto de cliente ni se guardan tokens de Google; la sesión propia no cambia. El vínculo se guarda en `AspNetUserLogins`.
+
 **Producción.** `Jwt:Key` en Key Vault; `Auth:RefreshCookieSecure=true` (valor por defecto).

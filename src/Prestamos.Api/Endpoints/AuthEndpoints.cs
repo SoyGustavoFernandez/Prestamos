@@ -7,6 +7,9 @@ namespace Prestamos.Api.Endpoints;
 
 public sealed record AuthResponse(string AccessToken, DateTimeOffset ExpiraEn, UsuarioDto Usuario);
 
+/// <summary>Lo que la pantalla de acceso necesita saber. El ID de cliente de Google es público.</summary>
+public sealed record AccesoResponse(string? GoogleClientId, bool ConContrasena);
+
 internal sealed class AuthEndpoints(IConfiguration configuration) : IEndpointModule
 {
     public const string Cookie = "prestamos_refresh";
@@ -17,20 +20,28 @@ internal sealed class AuthEndpoints(IConfiguration configuration) : IEndpointMod
     {
         var auth = api.MapGroup("/auth").WithTags("Auth");
 
-        auth.MapPost("/registro", async (RegistrarCommand command, ISender sender, HttpContext http, CancellationToken ct) =>
-            {
-                var sesion = await sender.Send(command, ct);
-                return Results.Created($"{Ruta}/yo", Responder(http, sesion));
-            })
-            .Produces<AuthResponse>(201)
-            .AllowAnonymous()
-            .RequireRateLimiting(ApiSetup.RateLimitAuth);
+        var conContrasena = configuration.GetValue("Auth:PasswordEnabled", true);
 
-        auth.MapPost("/login", async (LoginCommand command, ISender sender, HttpContext http, CancellationToken ct) =>
+        auth.MapGet("/acceso", () =>
+            {
+                var clientId = configuration["Auth:Google:ClientId"];
+                return Results.Ok(new AccesoResponse(
+                    string.IsNullOrWhiteSpace(clientId) ? null : clientId,
+                    conContrasena));
+            })
+            .Produces<AccesoResponse>()
+            .AllowAnonymous();
+
+        auth.MapPost("/google", async (IniciarConGoogleCommand command, ISender sender, HttpContext http, CancellationToken ct) =>
                 Results.Ok(Responder(http, await sender.Send(command, ct))))
             .Produces<AuthResponse>()
             .AllowAnonymous()
             .RequireRateLimiting(ApiSetup.RateLimitAuth);
+
+        if (conContrasena)
+        {
+            MapContrasena(auth);
+        }
 
         auth.MapPost("/refresh", async (ISender sender, HttpContext http, CancellationToken ct) =>
                 Results.Ok(Responder(http, await sender.Send(new RefrescarCommand(http.Request.Cookies[Cookie]), ct))))
@@ -49,6 +60,24 @@ internal sealed class AuthEndpoints(IConfiguration configuration) : IEndpointMod
                 Results.Ok(await sender.Send(
                     new ObtenerUsuarioQuery(Guid.Parse(user.FindFirstValue(Claims.UsuarioId)!)), ct)))
             .Produces<UsuarioDto>();
+    }
+
+    private void MapContrasena(RouteGroupBuilder auth)
+    {
+        auth.MapPost("/registro", async (RegistrarCommand command, ISender sender, HttpContext http, CancellationToken ct) =>
+            {
+                var sesion = await sender.Send(command, ct);
+                return Results.Created($"{Ruta}/yo", Responder(http, sesion));
+            })
+            .Produces<AuthResponse>(201)
+            .AllowAnonymous()
+            .RequireRateLimiting(ApiSetup.RateLimitAuth);
+
+        auth.MapPost("/login", async (LoginCommand command, ISender sender, HttpContext http, CancellationToken ct) =>
+                Results.Ok(Responder(http, await sender.Send(command, ct))))
+            .Produces<AuthResponse>()
+            .AllowAnonymous()
+            .RequireRateLimiting(ApiSetup.RateLimitAuth);
     }
 
     private AuthResponse Responder(HttpContext http, Sesion sesion)

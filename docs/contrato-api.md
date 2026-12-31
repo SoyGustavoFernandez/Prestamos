@@ -25,7 +25,7 @@ Fuente única para backend y frontend. Si algo cambia, se cambia primero aquí. 
 | `TipoMensaje` | `ProximoAVencer`, `VenceHoy`, `Vencido` |
 | `TipoEvento` | `Creado`, `PagoRegistrado`, `PagoAnulado`, `Prorrogado`, `Renovado`, `FechaCorregida`, `ContratoGenerado`, `ContratoAdjuntado`, `RecordatorioAbierto`, `Cancelado`, `Anulado` |
 
-- Autenticación: `Authorization: Bearer <accessToken>` en todo salvo `/auth/registro`, `/auth/login`, `/auth/refresh`, `/auth/logout` y `/health`. `/resumen-diario` usa su propio token (§10).
+- Autenticación: `Authorization: Bearer <accessToken>` en todo salvo `/auth/acceso`, `/auth/google`, `/auth/registro`, `/auth/login`, `/auth/refresh`, `/auth/logout` y `/health`. `/resumen-diario` usa su propio token (§10).
 - **Aislamiento (RN-01):** un id inexistente o de otro tenant devuelve siempre `404 no_encontrado`. El cliente nunca envía `tenantId`.
 - **Sin datos personales en URLs:** las búsquedas por nombre, DNI o teléfono van en el cuerpo de un `POST`.
 - Paginación: `page` (int, desde 1, defecto 1), `pageSize` (int, 1–100, defecto 20). Respuesta `Paginado<T>` = `{ "items": T[], "page": int, "pageSize": int, "total": int }`.
@@ -95,9 +95,13 @@ El refresh token viaja en la cookie `prestamos_refresh` (HttpOnly, SameSite=Stri
 |---|---|---|
 | `POST /auth/registro` | `{ nombreNegocio: string(2–150), nombre: string(2–100), email: string, password: string(≥10, mayúscula, minúscula y número) }` | `201 AuthResponse` + cookie. `409 email_en_uso` |
 | `POST /auth/login` | `{ email, password }` | `200 AuthResponse` + cookie. `401 credenciales_invalidas`, `429` |
+| `GET /auth/acceso` | — | `200 { googleClientId: string \| null, conContrasena: bool }` |
+| `POST /auth/google` | `{ credential: string, nombreNegocio?: string(2–150) }` (`credential` = ID token de Google) | `200 AuthResponse` + cookie. `401 google_invalido`, `409 registro_requerido` (primer ingreso sin `nombreNegocio`), `409 vinculacion_no_disponible`, `429` |
 | `POST /auth/refresh` | — (cookie) | `200 AuthResponse` + cookie nueva. `401 sesion_invalida` |
 | `POST /auth/logout` | — (cookie) | `204`, borra la cookie |
 | `GET /auth/yo` | — | `200 Usuario` |
+
+**Google.** Solo se toman `sub`, correo y nombre; el correo debe estar verificado. Si el correo ya tiene una cuenta con contraseña y Google administra ese correo (Gmail o Workspace), se vincula y se retiran la contraseña, las sesiones y los tokens de API anteriores. `/auth/registro` y `/auth/login` no existen si `Auth:PasswordEnabled=false`.
 
 Bloqueo: 5 intentos fallidos → 15 minutos. Rate limit de registro y login: 10 peticiones/minuto por IP (configurable).
 

@@ -7,52 +7,72 @@ import {
   Validators,
 } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 
 import { leerError } from '../../core/api/errores';
+import { Acceso } from '../../core/api/models';
 import { AuthService } from '../../core/auth/auth.service';
 import { aplicarErrores, mensajeError } from '../../shared/formularios';
 import { Aviso } from '../../shared/ui';
+import { AccesoGoogle } from './acceso-google';
 
 const texto = (...validadores: ValidatorFn[]) =>
   new FormControl('', { nonNullable: true, validators: [Validators.required, ...validadores] });
 
 @Component({
   selector: 'app-registro',
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatInputModule, Aviso],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    MatButtonModule,
+    MatIconModule,
+    MatInputModule,
+    Aviso,
+    AccesoGoogle,
+  ],
   styleUrl: './auth.scss',
   template: `
     <main class="pagina estrecha">
       <h1>Crear cuenta</h1>
+      @if (acceso()?.googleClientId; as clientId) {
+        <app-acceso-google [clientId]="clientId" (pidiendoNegocio)="soloGoogle.set($event)" />
+        @if (!soloGoogle()) {
+          <div class="separador">o</div>
+        }
+      }
       <app-aviso [mensajes]="mensajes()" />
-      <form [formGroup]="form" (ngSubmit)="enviar()" novalidate>
-        <mat-form-field class="ancho">
+      <form [hidden]="soloGoogle()" [formGroup]="form" (ngSubmit)="enviar()" novalidate>
+        <mat-form-field class="ancho" appearance="outline">
           <mat-label>Nombre del negocio</mat-label>
           <input matInput formControlName="nombreNegocio" autocomplete="organization" data-testid="registro-negocio" />
           <mat-error>{{ error(form.controls.nombreNegocio) }}</mat-error>
         </mat-form-field>
-        <mat-form-field class="ancho">
+        <mat-form-field class="ancho" appearance="outline">
           <mat-label>Su nombre</mat-label>
           <input matInput formControlName="nombre" autocomplete="name" data-testid="registro-nombre" />
           <mat-error>{{ error(form.controls.nombre) }}</mat-error>
         </mat-form-field>
-        <mat-form-field class="ancho">
+        <mat-form-field class="ancho" appearance="outline">
           <mat-label>Correo</mat-label>
           <input matInput type="email" formControlName="email" autocomplete="username" data-testid="registro-email" />
           <mat-error>{{ error(form.controls.email) }}</mat-error>
         </mat-form-field>
-        <mat-form-field class="ancho">
+        <mat-form-field class="ancho clave" appearance="outline" subscriptSizing="dynamic">
           <mat-label>Contraseña</mat-label>
-          <input matInput type="password" formControlName="password" autocomplete="new-password" data-testid="registro-password" />
+          <input matInput [type]="visible() ? 'text' : 'password'" formControlName="password" autocomplete="new-password" data-testid="registro-password" />
+          <button mat-icon-button matSuffix type="button" (click)="visible.set(!visible())" [attr.aria-label]="visible() ? 'Ocultar contraseña' : 'Mostrar contraseña'" [attr.aria-pressed]="visible()">
+            <mat-icon aria-hidden="true">{{ visible() ? 'visibility_off' : 'visibility' }}</mat-icon>
+          </button>
           <mat-hint>Mínimo 10 caracteres, con mayúscula, minúscula y número.</mat-hint>
           <mat-error>{{ error(form.controls.password) }}</mat-error>
         </mat-form-field>
-        <button mat-flat-button type="submit" class="ancho" data-testid="registro-enviar" [disabled]="enviando()">
+        <button mat-flat-button type="submit" class="ancho principal" data-testid="registro-enviar" [disabled]="enviando()">
           {{ enviando() ? 'Creando…' : 'Crear cuenta' }}
         </button>
       </form>
-      <a class="enlace" routerLink="/login">Ya tengo una cuenta</a>
+      <p class="pie">¿Ya tiene cuenta? <a class="enlace" routerLink="/login">Inicie sesión</a></p>
     </main>
   `,
 })
@@ -61,6 +81,9 @@ export class Registro {
   private readonly router = inject(Router);
   protected readonly error = mensajeError;
   protected readonly enviando = signal(false);
+  protected readonly visible = signal(false);
+  protected readonly soloGoogle = signal(false);
+  protected readonly acceso = signal<Acceso | null>(null);
   protected readonly mensajes = signal<string[]>([]);
   protected readonly form = new FormGroup({
     nombreNegocio: texto(Validators.minLength(2), Validators.maxLength(150)),
@@ -70,6 +93,13 @@ export class Registro {
       /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{10,}$/.test(c.value) ? null : { password: true },
     ),
   });
+
+  constructor() {
+    this.auth.acceso().subscribe((a) => {
+      this.acceso.set(a);
+      if (!a.conContrasena) void this.router.navigateByUrl('/login');
+    });
+  }
 
   protected enviar() {
     this.form.markAllAsTouched();

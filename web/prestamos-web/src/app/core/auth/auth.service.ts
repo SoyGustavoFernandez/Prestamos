@@ -3,7 +3,7 @@ import { inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { finalize, firstValueFrom, from, Observable, shareReplay, tap } from 'rxjs';
 
-import { AuthResponse, Registro, Usuario } from '../api/models';
+import { Acceso, AuthResponse, Registro, Usuario } from '../api/models';
 
 const BASE = '/api/v1/auth';
 
@@ -19,6 +19,17 @@ export class AuthService {
 
   accessToken(): string | null {
     return this.token;
+  }
+
+  /** Qué formas de entrar ofrece este ambiente. */
+  acceso() {
+    return this.http.get<Acceso>(`${BASE}/acceso`);
+  }
+
+  google(credential: string, nombreNegocio: string | null = null) {
+    return this.http
+      .post<AuthResponse>(`${BASE}/google`, { credential, nombreNegocio })
+      .pipe(tap((r) => this.guardar(r)));
   }
 
   login(email: string, password: string) {

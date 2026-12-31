@@ -19,7 +19,7 @@ Los listados son una sola tabla en el DOM (tabla en escritorio, tarjetas bajo 10
 
 ## Acceso
 
-`login-email`, `login-password`, `login-enviar`, `ir-registro` · `registro-negocio`, `registro-nombre`, `registro-email`, `registro-password`, `registro-enviar` · `cerrar-sesion` (en Configuración).
+`login-google`, `google-negocio`, `google-crear` · `login-email`, `login-password`, `login-enviar`, `ir-registro` · `registro-negocio`, `registro-nombre`, `registro-email`, `registro-password`, `registro-enviar` · `cerrar-sesion` (en Configuración).
 
 ## Tablero
 

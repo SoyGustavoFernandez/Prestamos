@@ -39,6 +39,8 @@ services:
       ConnectionStrings__Prestamos: "Server=sqlserver;Database=Prestamos;User Id=sa;Password=${SQL_PASSWORD:-Dev_Only_Passw0rd!};TrustServerCertificate=True"
       Jwt__Key: ${JWT_KEY:-DEV-ONLY-jwt-signing-key-not-for-production-0123456789}
       Auth__RefreshCookieSecure: "false"
+      Auth__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      Auth__PasswordEnabled: ${AUTH_PASSWORD_ENABLED:-true}
       Database__MigrateOnStartup: "true"
       Seed__Enabled: "true"
       RateLimiting__AuthPorMinuto: ${AUTH_RATE_LIMIT:-60}

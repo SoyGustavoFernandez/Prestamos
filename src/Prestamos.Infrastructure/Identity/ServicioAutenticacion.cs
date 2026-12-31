@@ -22,10 +22,13 @@ internal sealed class ServicioAutenticacion(
     ITenantActual tenantActual,
     IEnumerable<ITenantInicializador> inicializadores,
     IOptions<JwtOptions> options,
-    TimeProvider reloj) : IServicioAutenticacion
+    TimeProvider reloj,
+    IVerificadorGoogle google) : IServicioAutenticacion
 {
     /// <summary>Ventana en la que reutilizar un token recién rotado (dos pestañas) no revoca la sesión.</summary>
     private static readonly TimeSpan GraciaRotacion = TimeSpan.FromSeconds(30);
+
+    private const string ProveedorGoogle = "Google";
 
     private static readonly Usuario UsuarioFicticio = new();
     private static readonly string HashFicticio =
@@ -41,9 +44,94 @@ internal sealed class ServicioAutenticacion(
             throw EmailEnUso();
         }
 
+        return await CrearNegocioAsync(datos.NombreNegocio, email, datos.Nombre.Trim(),
+            usuario => usuarios.CreateAsync(usuario, datos.Password), ct);
+    }
+
+    public async Task<Sesion> IniciarConGoogleAsync(IniciarConGoogleCommand datos, CancellationToken ct)
+    {
+        var identidad = await google.VerificarAsync(datos.Credential, ct) ?? throw GoogleInvalido();
+        var login = new UserLoginInfo(ProveedorGoogle, identidad.Sub, ProveedorGoogle);
+
+        if (await usuarios.FindByLoginAsync(ProveedorGoogle, identidad.Sub) is { } conocido)
+        {
+            return await AbrirSesionAsync(conocido, ct);
+        }
+
+        if (await usuarios.FindByEmailAsync(identidad.Email) is { } existente)
+        {
+            return await VincularAsync(existente, login, identidad, ct);
+        }
+
+        if (string.IsNullOrWhiteSpace(datos.NombreNegocio))
+        {
+            throw ApplicationError.Conflicto("registro_requerido", "Indique el nombre de su negocio para crear la cuenta.");
+        }
+
+        var nombre = identidad.Nombre.Trim();
+        if (nombre.Length < 2)
+        {
+            nombre = identidad.Email.Split('@')[0];
+        }
+
+        return await CrearNegocioAsync(datos.NombreNegocio.Trim(), identidad.Email, nombre[..Math.Min(nombre.Length, 100)],
+            async usuario =>
+            {
+                usuario.EmailConfirmed = true;
+                var creado = await usuarios.CreateAsync(usuario);
+                return creado.Succeeded ? await usuarios.AddLoginAsync(usuario, login) : creado;
+            }, ct);
+    }
+
+    /// <summary>
+    /// Une una cuenta creada con contraseña a su Google. El registro con contraseña no verificaba el correo, así que
+    /// se retira todo acceso anterior: contraseña, sesiones y tokens de API.
+    /// </summary>
+    private async Task<Sesion> VincularAsync(
+        Usuario usuario, UserLoginInfo login, IdentidadGoogle identidad, CancellationToken ct)
+    {
+        if (!identidad.CorreoAutoritativo || (await usuarios.GetLoginsAsync(usuario)).Count > 0)
+        {
+            throw ApplicationError.Conflicto("vinculacion_no_disponible",
+                "Ya existe una cuenta con ese correo y no se puede vincular con esta cuenta de Google.");
+        }
+
+        await using var transaccion = await db.Database.BeginTransactionAsync(ct);
+        tenantActual.Establecer(usuario.TenantId, usuario.Id);
+
+        usuario.PasswordHash = null;
+        usuario.EmailConfirmed = true;
+        usuario.SecurityStamp = Guid.NewGuid().ToString();
+        if (!(await usuarios.AddLoginAsync(usuario, login)).Succeeded)
+        {
+            throw GoogleInvalido();
+        }
+
+        var ahora = reloj.GetUtcNow();
+        await db.RefreshTokens.Where(x => x.UsuarioId == usuario.Id && x.RevocadoEn == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.RevocadoEn, ahora), ct);
+        await db.TokensApi.Where(x => x.RevocadoEn == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.RevocadoEn, ahora), ct);
+
+        var sesion = await AbrirSesionAsync(usuario, ct);
+        await transaccion.CommitAsync(ct);
+        return sesion;
+    }
+
+    private async Task<Sesion> AbrirSesionAsync(Usuario usuario, CancellationToken ct)
+    {
+        var tenant = await TenantActivoAsync(usuario.TenantId, ct);
+        var sesion = CrearSesion(usuario, tenant, Guid.CreateVersion7());
+        await db.SaveChangesAsync(ct);
+        return sesion;
+    }
+
+    private async Task<Sesion> CrearNegocioAsync(string nombreNegocio, string email, string nombre,
+        Func<Usuario, Task<IdentityResult>> crear, CancellationToken ct)
+    {
         await using var transaccion = await db.Database.BeginTransactionAsync(ct);
 
-        var tenant = new Tenant(datos.NombreNegocio);
+        var tenant = new Tenant(nombreNegocio);
         db.Tenants.Add(tenant);
         await db.SaveChangesAsync(ct);
 
@@ -52,11 +140,11 @@ internal sealed class ServicioAutenticacion(
             Id = Guid.CreateVersion7(),
             UserName = email,
             Email = email,
-            Nombre = datos.Nombre.Trim(),
+            Nombre = nombre,
             TenantId = tenant.Id,
         };
 
-        var resultado = await usuarios.CreateAsync(usuario, datos.Password);
+        var resultado = await crear(usuario);
         if (!resultado.Succeeded)
         {
             throw resultado.Errors.Any(e => e.Code is "DuplicateEmail" or "DuplicateUserName")
@@ -212,6 +300,9 @@ internal sealed class ServicioAutenticacion(
         TipoError.NoAutenticado,
         "credenciales_invalidas",
         "Correo o contraseña incorrectos, o cuenta bloqueada temporalmente.");
+
+    private static ApplicationError GoogleInvalido() => new(
+        TipoError.NoAutenticado, "google_invalido", "No se pudo verificar la cuenta de Google. Inténtelo nuevamente.");
 
     private static ApplicationError SesionInvalida() =>
         new(TipoError.NoAutenticado, "sesion_invalida", "La sesión venció. Inicie sesión nuevamente.");

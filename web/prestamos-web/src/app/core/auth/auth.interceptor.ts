@@ -5,7 +5,7 @@ import { catchError, switchMap, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  if (!req.url.startsWith('/api/v1/') || /\/auth\/(login|registro|refresh|logout)$/.test(req.url)) {
+  if (!req.url.startsWith('/api/v1/') || /\/auth\/(acceso|google|login|registro|refresh|logout)$/.test(req.url)) {
     return next(req);
   }
   const auth = inject(AuthService);

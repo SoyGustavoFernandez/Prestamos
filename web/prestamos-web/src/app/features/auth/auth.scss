@@ -1,9 +1,43 @@
 :host {
   display: block;
+}
+
+main.pagina {
+  margin: 0 auto;
+  max-width: 400px;
   padding: 24px 16px;
 }
 
-main {
-  margin: 0 auto;
-  max-width: 420px;
+h1,
+.centrado,
+.pie {
+  text-align: center;
+}
+
+.principal {
+  min-height: 44px;
+}
+
+.separador {
+  align-items: center;
+  color: var(--mat-sys-on-surface-variant);
+  display: flex;
+  gap: 16px;
+  margin: 20px 0;
+  text-transform: uppercase;
+
+  &::before,
+  &::after {
+    border-top: 1px solid var(--mat-sys-outline-variant);
+    content: '';
+    flex: 1;
+  }
+}
+
+.pie .enlace {
+  display: inline-flex;
+}
+
+.clave {
+  margin-bottom: 16px;
 }

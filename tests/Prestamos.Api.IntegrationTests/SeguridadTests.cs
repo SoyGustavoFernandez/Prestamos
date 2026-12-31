@@ -31,6 +31,7 @@ public class SeguridadTests(ApiFixture fixture)
     [InlineData("Auth:RefreshCookieSecure", "false")]
     [InlineData("ConnectionStrings:Prestamos", "Server=x;Password=Dev_Only_Passw0rd!")]
     [InlineData("Storage:ConnectionString", "UseDevelopmentStorage=true")]
+    [InlineData("Auth:PasswordEnabled", "false")]
     public void En_produccion_no_arranca_con_valores_de_desarrollo(string clave, string valor)
     {
         using var factory = new FabricaProduccion(clave, valor);

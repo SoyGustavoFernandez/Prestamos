@@ -9,8 +9,20 @@ public sealed record Sesion(
     string RefreshToken,
     DateTimeOffset RefreshExpiraEn);
 
+/// <summary>Los únicos datos que se toman de Google (scopes `openid email profile`; la foto se descarta).</summary>
+/// <param name="CorreoAutoritativo">Google administra el correo (Gmail o Workspace), no solo lo verificó alguna vez.</param>
+public sealed record IdentidadGoogle(string Sub, string Email, string Nombre, bool CorreoAutoritativo);
+
+public interface IVerificadorGoogle
+{
+    /// <summary>null si el token no es válido, no es para esta aplicación o el correo no está verificado.</summary>
+    Task<IdentidadGoogle?> VerificarAsync(string credential, CancellationToken ct);
+}
+
 public interface IServicioAutenticacion
 {
+    Task<Sesion> IniciarConGoogleAsync(IniciarConGoogleCommand datos, CancellationToken ct);
+
     Task<Sesion> RegistrarAsync(RegistrarCommand datos, CancellationToken ct);
 
     Task<Sesion> IniciarSesionAsync(string email, string password, CancellationToken ct);

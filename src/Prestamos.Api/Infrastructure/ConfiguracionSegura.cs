@@ -40,6 +40,12 @@ internal static class ConfiguracionSegura
             problemas.Add("Storage:ConnectionString apunta al emulador.");
         }
 
+        if (!configuration.GetValue("Auth:PasswordEnabled", true)
+            && string.IsNullOrWhiteSpace(configuration["Auth:Google:ClientId"]))
+        {
+            problemas.Add("Auth:Google:ClientId es obligatorio con Auth:PasswordEnabled=false: nadie podría entrar.");
+        }
+
         if (problemas.Count > 0)
         {
             throw new InvalidOperationException(

@@ -54,6 +54,12 @@ También se puede crear una cuenta nueva desde «Crear una cuenta». Tras 5 cont
 
 La contraseña de SQL Server (usuario `sa`) y la clave JWT de desarrollo están en `docker-compose.yml` y `.env.example`.
 
+## Acceso con Google
+
+Se activa con el ID de cliente OAuth (es público; no se usa el secreto). En [Google Cloud Console](https://console.cloud.google.com/auth/clients): crear un proyecto, configurar la pantalla de consentimiento (externa) y crear un cliente de tipo **Aplicación web** con estos *orígenes de JavaScript autorizados*: `http://localhost`, `http://localhost:4280` y la URL publicada. No hacen falta URI de redirección.
+
+Copie `.env.example` a `.env`, ponga `GOOGLE_CLIENT_ID=...` y ejecute `docker compose up -d`. En el ambiente publicado la variable es `Auth__Google__ClientId`. Sin ella no aparece el botón.
+
 ## Sin Docker para la API y la web
 
 La API sigue necesitando SQL Server. Lo más simple es usar el del compose:
@@ -174,6 +180,7 @@ Obligatorias:
 | Variable | Valor |
 |---|---|
 | `ASPNETCORE_ENVIRONMENT` | `Production` |
+| `Auth__Google__ClientId` | ID de cliente de Google (opcional mientras haya acceso con contraseña) |
 | `ConnectionStrings__Prestamos` | Cadena de Azure SQL |
 | `Jwt__Key` | Secreto aleatorio propio de 32 bytes o más (Key Vault) |
 | `Storage__Provider` | `AzureBlob` (el valor por defecto, `Local`, guarda en el disco del servidor y la API no lo rechaza) |

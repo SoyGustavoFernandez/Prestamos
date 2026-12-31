@@ -31,8 +31,10 @@ internal sealed partial class SecurityHeadersMiddleware(RequestDelegate next, IW
 {
     // La misma política que web/nginx.conf aplica a la aplicación Angular.
     private const string CspWeb =
-        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
-        + "font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; "
+        "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; "
+        + "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob:; "
+        + "font-src 'self'; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; "
+        + "worker-src 'self'; manifest-src 'self'; object-src 'none'; "
         + "base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
     private readonly bool _sirveWeb = AplicacionWeb.Incluida(entorno);
@@ -49,7 +51,8 @@ internal sealed partial class SecurityHeadersMiddleware(RequestDelegate next, IW
             var esWeb = _sirveWeb && !AplicacionWeb.EsRutaDeApi(ruta);
             headers.XContentTypeOptions = "nosniff";
             headers.XFrameOptions = "DENY";
-            headers["Referrer-Policy"] = "no-referrer";
+            // El botón de Google comprueba el origen de la página: la web envía solo el origen a otros sitios.
+            headers["Referrer-Policy"] = esWeb ? "strict-origin-when-cross-origin" : "no-referrer";
             headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
             headers.ContentSecurityPolicy = esWeb ? CspWeb : "default-src 'none'; frame-ancestors 'none'";
             headers.CacheControl = !esWeb ? "no-store"
