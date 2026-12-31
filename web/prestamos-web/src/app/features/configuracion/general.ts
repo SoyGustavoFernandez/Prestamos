@@ -69,6 +69,8 @@ export class ConfigGeneral {
   private readonly notificar = inject(Notificar);
   protected readonly auth = inject(AuthService);
   protected readonly error = mensajeError;
+  /** Oculto por ahora; pendiente de decidir (docs/decisiones.md). */
+  protected readonly verTokensApi = signal(false);
   protected readonly guardando = signal(false);
   protected readonly mensajes = signal<string[]>([]);
   protected readonly pasos = [0.01, 0.1, 0.5, 1];

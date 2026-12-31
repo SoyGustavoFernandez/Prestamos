@@ -98,5 +98,3 @@ En el préstamo, sección **Contrato**: **Generar PDF**, **Descargar PDF** y, ya
 ## Configuración
 
 Aquí pone el nombre del negocio, las tasas que usa, el redondeo de las cuotas, la zona horaria y sus datos para el contrato. Toque **Guardar** al terminar. Los préstamos ya creados no cambian.
-
-**Tokens de API** sirve solo si otra herramienta va a leer su resumen diario. Si no la tiene, no lo necesita.
