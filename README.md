@@ -212,3 +212,11 @@ Fuera de `Development` y `Testing` la API **no arranca** si detecta la clave JWT
 6. QuestPDF se usa con licencia Community: confirmar que su organización cumple las condiciones.
 
 Nada de esta sección se ha probado en Azure.
+
+## Recuperar la contraseña
+
+Se activa al configurar un servidor de correo en `.env` (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`) y `APP_URL`, la dirección con la que se arma el enlace. Sin esto, la opción no aparece.
+
+Con Gmail: active la verificación en dos pasos, cree una contraseña de aplicación y use `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USER` con la cuenta y `SMTP_PASSWORD` con esa contraseña. Después, `docker compose up -d`.
+
+En otros ambientes, la configuración equivale a `Correo__Host`, `Correo__Puerto`, `Correo__Usuario`, `Correo__Clave` (como secreto), `Correo__Remitente` y `App__UrlPublica`. El despliegue de UAT todavía no las define.

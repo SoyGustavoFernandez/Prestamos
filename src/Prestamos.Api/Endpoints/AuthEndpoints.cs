@@ -8,7 +8,7 @@ namespace Prestamos.Api.Endpoints;
 public sealed record AuthResponse(string AccessToken, DateTimeOffset ExpiraEn, UsuarioDto Usuario);
 
 /// <summary>Lo que la pantalla de acceso necesita saber. El ID de cliente de Google es público.</summary>
-public sealed record AccesoResponse(string? GoogleClientId, bool ConContrasena);
+public sealed record AccesoResponse(string? GoogleClientId, bool ConContrasena, bool Recuperacion);
 
 internal sealed class AuthEndpoints(IConfiguration configuration) : IEndpointModule
 {
@@ -22,12 +22,13 @@ internal sealed class AuthEndpoints(IConfiguration configuration) : IEndpointMod
 
         var conContrasena = configuration.GetValue("Auth:PasswordEnabled", true);
 
-        auth.MapGet("/acceso", () =>
+        auth.MapGet("/acceso", (IServicioRecuperacion recuperacion) =>
             {
                 var clientId = configuration["Auth:Google:ClientId"];
                 return Results.Ok(new AccesoResponse(
                     string.IsNullOrWhiteSpace(clientId) ? null : clientId,
-                    conContrasena));
+                    conContrasena,
+                    recuperacion.Disponible));
             })
             .Produces<AccesoResponse>()
             .AllowAnonymous();
@@ -41,6 +42,7 @@ internal sealed class AuthEndpoints(IConfiguration configuration) : IEndpointMod
         if (conContrasena)
         {
             MapContrasena(auth);
+            MapRecuperacion(auth);
         }
 
         auth.MapPost("/refresh", async (ISender sender, HttpContext http, CancellationToken ct) =>
@@ -76,6 +78,26 @@ internal sealed class AuthEndpoints(IConfiguration configuration) : IEndpointMod
         auth.MapPost("/login", async (LoginCommand command, ISender sender, HttpContext http, CancellationToken ct) =>
                 Results.Ok(Responder(http, await sender.Send(command, ct))))
             .Produces<AuthResponse>()
+            .AllowAnonymous()
+            .RequireRateLimiting(ApiSetup.RateLimitAuth);
+    }
+
+    private static void MapRecuperacion(RouteGroupBuilder auth)
+    {
+        // Responde igual exista o no la cuenta.
+        auth.MapPost("/recuperar", async (SolicitarRecuperacionCommand command, ISender sender, CancellationToken ct) =>
+            {
+                await sender.Send(command, ct);
+                return Results.NoContent();
+            })
+            .AllowAnonymous()
+            .RequireRateLimiting(ApiSetup.RateLimitAuth);
+
+        auth.MapPost("/restablecer", async (RestablecerPasswordCommand command, ISender sender, CancellationToken ct) =>
+            {
+                await sender.Send(command, ct);
+                return Results.NoContent();
+            })
             .AllowAnonymous()
             .RequireRateLimiting(ApiSetup.RateLimitAuth);
     }

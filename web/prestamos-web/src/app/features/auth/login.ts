@@ -60,6 +60,9 @@ import { AccesoMarco } from './acceso-marco';
               </button>
               <mat-error>{{ error(form.controls.password) }}</mat-error>
             </mat-form-field>
+            @if (a.recuperacion) {
+              <p class="olvido"><a class="enlace" routerLink="/recuperar" data-testid="login-olvido">¿Olvidó su contraseña?</a></p>
+            }
             <button mat-flat-button type="submit" class="ancho principal" data-testid="login-enviar" [disabled]="enviando()">
               {{ enviando() ? 'Ingresando…' : 'Ingresar' }}
             </button>

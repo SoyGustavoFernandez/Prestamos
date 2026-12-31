@@ -92,6 +92,11 @@ import { Component } from '@angular/core';
       background: var(--mat-sys-surface-container-lowest);
     }
 
+    main,
+    .contenido {
+      min-width: 0;
+    }
+
     .contenido {
       width: 100%;
       max-width: 380px;

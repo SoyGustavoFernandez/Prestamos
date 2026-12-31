@@ -347,3 +347,14 @@ Las descargas exigen el access token: el frontend las pide como `blob`. Nunca ha
   prestamosActivos: [{ prestamoId, codigo, clienteId, clienteNombre, proximoVencimiento: date?,
                        saldoPendiente, montoVencido: money, estaAtrasado: bool, diasAtraso: int }] }  (por proximoVencimiento asc)
 ```
+
+### Recuperación de contraseña (sin sesión; no existen si `Auth:PasswordEnabled=false`)
+
+`GET /auth/acceso` incluye `recuperacion: bool` (hay correo y dirección pública configurados).
+
+| Método y ruta | Cuerpo | Respuesta |
+|---|---|---|
+| `POST /auth/recuperar` | `{ email }` | `204` siempre, exista o no la cuenta |
+| `POST /auth/restablecer` | `{ token, password }` | `204`; `409 enlace_invalido` si venció, ya se usó o no es válido; `400 validacion` si la contraseña no cumple |
+
+El enlace del correo es `{App:UrlPublica}/restablecer#{token}`. Cambiar la contraseña revoca las sesiones y los tokens de API. Mismo límite de peticiones que el resto de `/auth`.

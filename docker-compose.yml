@@ -41,6 +41,12 @@ services:
       Auth__RefreshCookieSecure: "false"
       Auth__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
       Auth__PasswordEnabled: ${AUTH_PASSWORD_ENABLED:-true}
+      App__UrlPublica: ${APP_URL:-http://localhost:4280}
+      Correo__Host: ${SMTP_HOST:-}
+      Correo__Puerto: ${SMTP_PORT:-587}
+      Correo__Usuario: ${SMTP_USER:-}
+      Correo__Clave: ${SMTP_PASSWORD:-}
+      Correo__Remitente: ${SMTP_FROM:-}
       Database__MigrateOnStartup: "true"
       Seed__Enabled: "true"
       RateLimiting__AuthPorMinuto: ${AUTH_RATE_LIMIT:-60}

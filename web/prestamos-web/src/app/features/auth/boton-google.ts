@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import {
   afterNextRender,
   Component,
+  DestroyRef,
   ElementRef,
   inject,
   input,
@@ -37,6 +38,9 @@ const SCRIPT = 'https://accounts.google.com/gsi/client';
       display: flex;
       justify-content: center;
       min-height: 44px;
+      min-width: 0;
+      // El botón de Google tiene ancho fijo: que nunca ensanche la página mientras se redibuja.
+      overflow: hidden;
     }
   `,
 })
@@ -46,8 +50,11 @@ export class BotonGoogle {
   protected readonly fallo = signal(false);
   private readonly boton = viewChild.required<ElementRef<HTMLElement>>('boton');
   private readonly documento = inject(DOCUMENT);
+  private observador: ResizeObserver | null = null;
+  private ancho = 0;
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.observador?.disconnect());
     afterNextRender(() => {
       const ventana = this.documento.defaultView as VentanaGoogle;
       if (ventana.google) return this.pintar(ventana.google.accounts.id);
@@ -69,12 +76,24 @@ export class BotonGoogle {
       client_id: this.clientId(),
       callback: (r) => this.credencial.emit(r.credential),
     });
+    this.dibujar(google, contenedor);
+    // Google fija el ancho al dibujar: se redibuja si cambia (girar el celular, achicar la ventana).
+    if (typeof ResizeObserver === 'undefined') return;
+    this.observador = new ResizeObserver(() => this.dibujar(google, contenedor));
+    this.observador.observe(contenedor);
+  }
+
+  private dibujar(google: GoogleId, contenedor: HTMLElement) {
+    const ancho = Math.min(400, Math.max(200, contenedor.offsetWidth));
+    if (ancho === this.ancho) return;
+    this.ancho = ancho;
+    contenedor.replaceChildren();
     google.renderButton(contenedor, {
       theme: 'outline',
       size: 'large',
       text: 'continue_with',
       locale: 'es',
-      width: Math.min(400, Math.max(200, contenedor.offsetWidth)),
+      width: ancho,
     });
   }
 }

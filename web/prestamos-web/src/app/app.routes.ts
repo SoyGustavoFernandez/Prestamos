@@ -17,6 +17,17 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/registro').then((m) => m.Registro),
   },
   {
+    path: 'recuperar',
+    title: 'Recuperar contraseña',
+    canActivate: [sinSesion],
+    loadComponent: () => import('./features/auth/recuperar').then((m) => m.Recuperar),
+  },
+  {
+    path: 'restablecer',
+    title: 'Contraseña nueva',
+    loadComponent: () => import('./features/auth/restablecer').then((m) => m.Restablecer),
+  },
+  {
     path: '',
     component: Shell,
     canActivate: [conSesion],

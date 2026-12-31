@@ -44,6 +44,20 @@ export class AuthService {
       .pipe(tap((r) => this.guardar(r)));
   }
 
+  recuperar(email: string) {
+    return this.http.post<void>(`${BASE}/recuperar`, { email });
+  }
+
+  restablecer(token: string, password: string) {
+    return this.http.post<void>(`${BASE}/restablecer`, { token, password });
+  }
+
+  /** Descarta la sesión en memoria sin navegar. */
+  olvidar() {
+    this.token = null;
+    this.usuario.set(null);
+  }
+
   /** Un único refresh en curso a la vez (también entre pestañas, si el navegador lo permite). */
   refrescar(): Observable<AuthResponse> {
     this.refrescoEnCurso ??= from(this.pedirRefresco()).pipe(

@@ -54,3 +54,7 @@ Mensajes: `mensaje-<Tipo>`, `mensaje-guardar-<Tipo>`, `mensaje-restaurar-<Tipo>`
 Contrato: `contrato-version`, `plantilla-contenido`, `plantilla-guardar`, `plantilla-vista-previa`, `plantilla-restaurar`, `plantilla-versiones`.
 
 Tokens: `token-nombre`, `token-crear`, `token-valor` (se muestra una sola vez), `token-fila`, `token-revocar`.
+
+## Recuperar contraseña
+
+`login-olvido` (solo con correo configurado) · `/recuperar`: `recuperar-email`, `recuperar-enviar`, `recuperar-enviado` · `/restablecer#token`: `restablecer-password`, `restablecer-guardar`, `restablecer-listo`.
