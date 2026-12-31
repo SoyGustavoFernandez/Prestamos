@@ -16,6 +16,10 @@
   }
 }
 
+.marca {
+  display: none;
+}
+
 main {
   padding: 16px 16px calc(88px + env(safe-area-inset-bottom));
   min-width: 0;
@@ -56,8 +60,16 @@ nav {
     width: 240px;
     display: flex;
     flex-direction: column;
-    padding: 16px 8px;
+    padding: 24px 12px;
     gap: 4px;
+    border-right: 1px solid var(--mat-sys-outline-variant);
+
+    .marca {
+      display: block;
+      padding: 0 16px 20px;
+      font: var(--mat-sys-title-large);
+      font-weight: 700;
+    }
 
     a {
       flex-direction: row;
@@ -65,7 +77,7 @@ nav {
       gap: 12px;
       min-height: 48px;
       padding: 0 16px;
-      border-radius: 24px;
+      border-radius: 10px;
     }
   }
 

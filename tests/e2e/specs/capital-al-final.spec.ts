@@ -8,6 +8,7 @@ test.describe('RN-15 Solo interés cada mes y capital al final', () => {
     const s = unico();
     const c = await api.cliente({ nombres: `Interes${s}`, apellidos: 'Al Final' });
     await page.goto('/prestamos/nuevo');
+    await page.getByTestId('prestamo-buscar-cliente').fill(`Interes${s}`);
     await page.getByTestId('prestamo-opcion-cliente').filter({ hasText: `Interes${s}` }).click();
 
     // En diario no se ofrece

@@ -23,7 +23,7 @@ Los listados son una sola tabla en el DOM (tabla en escritorio, tarjetas bajo 10
 
 ## Tablero
 
-`total-por-cobrar-hoy`, `total-vencido`, `total-cobrado-hoy`, `total-capital-calle` · secciones `seccion-vencidos`, `seccion-hoy`, `seccion-proximos` · por fila: `cobro`, `cobro-cliente`, `cobro-saldo`, `cobro-pagar`, `whatsapp` (o `whatsapp-enlace` si el navegador bloqueó la ventana) · `ver-prestamos`.
+`total-por-cobrar-hoy`, `total-vencido`, `total-cobrado-hoy`, `total-capital-calle` · secciones `seccion-vencidos`, `seccion-hoy`, `seccion-proximos` · por fila: `cobro`, `cobro-cliente`, `cobro-saldo`, `cobro-pagar`, `whatsapp` (o `whatsapp-enlace` si el navegador bloqueó la ventana) · `ver-prestamos`, `ver-todas-vencidos` / `-hoy` / `-proximos` (solo si hay más de 5 cuotas).
 
 ## Clientes
 
@@ -33,7 +33,7 @@ Lista: `clientes-buscar`, `clientes-filtro-activo`, `cliente-nuevo`, `cliente-fi
 
 Lista: `prestamos-codigo`, `prestamos-estado`, `prestamos-modalidad`, `prestamos-atrasado`, `prestamo-nuevo`, `prestamo-fila`, `prestamo-enlace`.
 
-Nuevo (y renovar): `prestamo-buscar-cliente`, `prestamo-opcion-cliente`, `prestamo-cliente-elegido`, `prestamo-cambiar-cliente`, `prestamo-cliente-nuevo`, `prestamo-capital`, `prestamo-tipo-interes`, `prestamo-tasa`, `prestamo-total-manual`, `prestamo-cuota-manual`, `prestamo-modalidad`, `prestamo-cuotas`, `prestamo-regla-mensual`, `prestamo-dia-pago`, `prestamo-forma-capital` (solo mensual, con tasa y 2 cuotas o más), `prestamo-forma-capital-ayuda`, `prestamo-fecha-entrega`, `prestamo-fecha-primera`, `prestamo-notas`, `prestamo-previsualizar`, `prestamo-guardar`. Vista previa: `cronograma-vista`, `previa-capital`, `previa-interes`, `previa-total`, `previa-cuota`, `previa-ultima-cuota`, `previa-efectivo`, `previa-fila`.
+Nuevo (y renovar): `prestamo-buscar-cliente`, `prestamo-opcion-cliente`, `prestamo-cliente-elegido`, `prestamo-cambiar-cliente`, `prestamo-mas-clientes` (los resultados aparecen solo al escribir), `prestamo-cliente-nuevo`, `prestamo-capital`, `prestamo-tipo-interes`, `prestamo-tasa`, `prestamo-total-manual`, `prestamo-cuota-manual`, `prestamo-modalidad`, `prestamo-cuotas`, `prestamo-regla-mensual`, `prestamo-dia-pago`, `prestamo-forma-capital` (solo mensual, con tasa y 2 cuotas o más), `prestamo-forma-capital-ayuda`, `prestamo-fecha-entrega`, `prestamo-fecha-primera`, `prestamo-notas`, `prestamo-previsualizar`, `prestamo-guardar`. Vista previa: `cronograma-vista`, `previa-capital`, `previa-interes`, `previa-total`, `previa-cuota`, `previa-ultima-cuota`, `previa-efectivo`, `previa-fila`.
 
 Detalle: `prestamo-codigo`, `prestamo-estado`, `prestamo-cliente`, `accion-pagar`, `accion-prorroga`, `accion-liquidar` (solo capital al final), `resumen-interes-perdonado`, `cuota-perdonado`, `accion-renovar`, `accion-anular`, `prestamo-origen`, `prestamo-renovacion`, `resumen-saldo`, `resumen-vencido`, `resumen-capital`, `resumen-interes`, `resumen-total`, `resumen-pagado`, `resumen-interes-cobrado`, `resumen-prorrogas`, `resumen-forma-capital` (solo capital al final), `cuota-fila`, `cuota-fecha`, `cuota-saldo`, `cuota-estado`, `cuota-corregir-fecha`, `pago-fila`, `pago-anular`, `eventos`. Contrato: `contrato`, `contrato-estado`, `contrato-generar`, `contrato-descargar`, `contrato-adjuntar`, `contrato-archivo` (input file), `contrato-descargar-firmado`.
 

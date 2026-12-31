@@ -49,6 +49,7 @@ test.describe('HU-03 Crear préstamo con vista previa', () => {
     const s = unico();
     await cuenta.api.cliente({ nombres: `Redondeo${s}`, apellidos: 'Uno' });
     await page.goto('/prestamos/nuevo');
+    await page.getByTestId('prestamo-buscar-cliente').fill(`Redondeo${s}`);
     await page.getByTestId('prestamo-opcion-cliente').filter({ hasText: `Redondeo${s}` }).click();
     await llenarCondiciones(page, { capital: '1000', tasa: '15 %', cuotas: 30 });
     await page.getByTestId('prestamo-previsualizar').click();
@@ -63,6 +64,7 @@ test.describe('HU-03 Crear préstamo con vista previa', () => {
     const s = unico();
     await cuenta.api.cliente({ nombres: `Invalido${s}`, apellidos: 'Redondeo' });
     await page.goto('/prestamos/nuevo');
+    await page.getByTestId('prestamo-buscar-cliente').fill(`Invalido${s}`);
     await page.getByTestId('prestamo-opcion-cliente').filter({ hasText: `Invalido${s}` }).click();
     await llenarCondiciones(page, { capital: '100', totalManual: '100', cuotas: 30 });
     await page.getByTestId('prestamo-previsualizar').click();
@@ -75,6 +77,7 @@ test.describe('HU-03 Crear préstamo con vista previa', () => {
     const s = unico();
     await cuenta.api.cliente({ nombres: `Manual${s}`, apellidos: 'Mensual' });
     await page.goto('/prestamos/nuevo');
+    await page.getByTestId('prestamo-buscar-cliente').fill(`Manual${s}`);
     await page.getByTestId('prestamo-opcion-cliente').filter({ hasText: `Manual${s}` }).click();
     await llenarCondiciones(page, { capital: '5000', totalManual: '6249.12', modalidad: 'Mensual', cuotas: 12, regla: 'Un día fijo del mes', diaPago: 15 });
     await page.getByTestId('prestamo-previsualizar').click();
@@ -91,6 +94,7 @@ test.describe('HU-03 Crear préstamo con vista previa', () => {
     const s = unico();
     await cuenta.api.cliente({ nombres: `FinMes${s}`, apellidos: 'Mensual' });
     await page.goto('/prestamos/nuevo');
+    await page.getByTestId('prestamo-buscar-cliente').fill(`FinMes${s}`);
     await page.getByTestId('prestamo-opcion-cliente').filter({ hasText: `FinMes${s}` }).click();
     // Entrega en agosto de 2026: la primera cuota cae en setiembre
     await llenarCondiciones(page, { capital: '1000', sinInteres: true, modalidad: 'Mensual', cuotas: 8, regla: 'A fin de mes', entrega: '20/08/2026' });
@@ -187,6 +191,7 @@ test.describe('Caso 4: mensual día 15 con 31 cuotas', () => {
     const s = unico();
     await cuenta.api.cliente({ nombres: `Quincena${s}`, apellidos: 'Mensual' });
     await page.goto('/prestamos/nuevo');
+    await page.getByTestId('prestamo-buscar-cliente').fill(`Quincena${s}`);
     await page.getByTestId('prestamo-opcion-cliente').filter({ hasText: `Quincena${s}` }).click();
     await llenarCondiciones(page, { capital: '3100', sinInteres: true, modalidad: 'Mensual', cuotas: 31, regla: 'Un día fijo del mes', diaPago: 15, entrega: '20/08/2026' });
     await page.getByTestId('prestamo-previsualizar').click();

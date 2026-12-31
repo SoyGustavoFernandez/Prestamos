@@ -2,29 +2,33 @@
   display: block;
 }
 
-main.pagina {
-  margin: 0 auto;
-  max-width: 400px;
-  padding: 24px 16px;
+h1 {
+  font: var(--mat-sys-headline-medium);
+  font-weight: 700;
+  margin: 0;
 }
 
-h1,
+.sub {
+  color: var(--mat-sys-on-surface-variant);
+  margin: 6px 0 22px;
+}
+
 .centrado,
 .pie {
   text-align: center;
 }
 
 .principal {
-  min-height: 44px;
+  min-height: 48px;
 }
 
 .separador {
   align-items: center;
   color: var(--mat-sys-on-surface-variant);
   display: flex;
-  gap: 16px;
-  margin: 20px 0;
-  text-transform: uppercase;
+  font: var(--mat-sys-body-small);
+  gap: 12px;
+  margin: 18px 0;
 
   &::before,
   &::after {
@@ -34,8 +38,12 @@ h1,
   }
 }
 
-.pie .enlace {
-  display: inline-flex;
+.pie {
+  margin-top: 18px;
+
+  .enlace {
+    display: inline-flex;
+  }
 }
 
 .clave {

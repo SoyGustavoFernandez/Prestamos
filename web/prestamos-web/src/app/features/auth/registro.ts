@@ -17,6 +17,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { aplicarErrores, mensajeError } from '../../shared/formularios';
 import { Aviso } from '../../shared/ui';
 import { AccesoGoogle } from './acceso-google';
+import { AccesoMarco } from './acceso-marco';
 
 const texto = (...validadores: ValidatorFn[]) =>
   new FormControl('', { nonNullable: true, validators: [Validators.required, ...validadores] });
@@ -31,15 +32,17 @@ const texto = (...validadores: ValidatorFn[]) =>
     MatInputModule,
     Aviso,
     AccesoGoogle,
+    AccesoMarco,
   ],
   styleUrl: './auth.scss',
   template: `
-    <main class="pagina estrecha">
+    <app-acceso-marco>
       <h1>Crear cuenta</h1>
+      <p class="sub">Empiece a llevar sus préstamos en orden.</p>
       @if (acceso()?.googleClientId; as clientId) {
         <app-acceso-google [clientId]="clientId" (pidiendoNegocio)="soloGoogle.set($event)" />
         @if (!soloGoogle()) {
-          <div class="separador">o</div>
+          <div class="separador">o con su correo</div>
         }
       }
       <app-aviso [mensajes]="mensajes()" />
@@ -73,7 +76,7 @@ const texto = (...validadores: ValidatorFn[]) =>
         </button>
       </form>
       <p class="pie">¿Ya tiene cuenta? <a class="enlace" routerLink="/login">Inicie sesión</a></p>
-    </main>
+    </app-acceso-marco>
   `,
 })
 export class Registro {

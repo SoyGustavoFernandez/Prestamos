@@ -52,7 +52,7 @@ import { operacion } from './operacion';
               </mat-select>
             </mat-form-field>
             <mat-form-field class="completo">
-              <mat-label>Nota (opcional)</mat-label>
+              <mat-label>Nota</mat-label>
               <input matInput formControlName="nota" maxlength="500" data-testid="liquidacion-nota" />
               <mat-error>{{ error(form.controls.nota) }}</mat-error>
             </mat-form-field>

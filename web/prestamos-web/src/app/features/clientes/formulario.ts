@@ -53,7 +53,7 @@ const campo = (max: number, ...extra: ValidatorFn[]) =>
             <mat-error>{{ error(form.controls.apellidos) }}</mat-error>
           </mat-form-field>
           <mat-form-field>
-            <mat-label>DNI (opcional)</mat-label>
+            <mat-label>DNI</mat-label>
             <input matInput inputmode="numeric" maxlength="8" formControlName="dni" data-testid="cliente-dni" />
             <mat-error>{{ error(form.controls.dni) }}</mat-error>
           </mat-form-field>

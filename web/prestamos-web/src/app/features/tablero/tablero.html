@@ -1,0 +1,67 @@
+<div class="pagina">
+  <div class="cabecera">
+    <div>
+      <h1>{{ saludo }}</h1>
+      <p class="fecha">{{ fechaLarga() }}</p>
+    </div>
+    <a mat-stroked-button routerLink="/prestamos" data-testid="ver-prestamos">Todos los préstamos</a>
+  </div>
+  <app-estado-carga [cargando]="tablero.cargando()" [error]="tablero.error()" (reintentar)="tablero.recargar()" />
+  @if (tablero.datos(); as t) {
+    <div class="resumen">
+      <div class="hoy">
+        <div data-testid="total-por-cobrar-hoy">
+          <span>Por cobrar hoy</span>
+          <strong>{{ t.totales.porCobrarHoy | moneda }}</strong>
+        </div>
+        <p data-testid="total-cobrado-hoy">Ya cobró {{ t.totales.cobradoHoy | moneda }} hoy</p>
+      </div>
+      <dl>
+        <div data-testid="total-vencido"><dt>Total vencido</dt><dd class="rojo">{{ t.totales.totalVencido | moneda }}</dd></div>
+        <div data-testid="total-capital-calle"><dt>Capital en la calle</dt><dd>{{ t.totales.capitalEnLaCalle | moneda }}</dd></div>
+      </dl>
+    </div>
+    @for (s of secciones(); track s.id) {
+      <section [attr.data-testid]="'seccion-' + s.id" [attr.aria-labelledby]="'titulo-' + s.id">
+        <h2 [id]="'titulo-' + s.id">{{ s.titulo }} <span [class.rojo]="s.id === 'vencidos'">{{ s.items.length }}</span></h2>
+        @if (s.items.length) {
+          <ul>
+            @for (i of s.visibles; track i.cuotaId) {
+              <li data-testid="cobro">
+                <span class="avatar" aria-hidden="true">{{ iniciales(i.clienteNombre) }}</span>
+                <span class="quien">
+                  <a [routerLink]="['/prestamos', i.prestamoId]" data-testid="cobro-cliente">{{ i.clienteNombre }}</a>
+                  <small>Cuota {{ i.numeroCuota }}/{{ i.totalCuotas }}, {{ s.verbo }} el {{ i.fechaVencimiento | fecha }}</small>
+                </span>
+                <span class="atraso">
+                  @if (i.diasAtraso > 0) {
+                    {{ i.diasAtraso }} {{ i.diasAtraso === 1 ? 'día' : 'días' }} de atraso
+                  }
+                </span>
+                <span class="monto">
+                  <strong data-testid="cobro-saldo">{{ i.saldo | moneda }}</strong>
+                  @if (i.saldo !== i.monto) {
+                    <small>de {{ i.monto | moneda }}</small>
+                  }
+                </span>
+                <span class="botones">
+                  <a mat-flat-button [routerLink]="['/prestamos', i.prestamoId, 'pagar']" [queryParams]="{ volver: 'tablero' }" data-testid="cobro-pagar">
+                    Registrar pago
+                  </a>
+                  <app-boton-whatsapp [compacto]="true" [prestamoId]="i.prestamoId" [cuotaId]="i.cuotaId" />
+                </span>
+              </li>
+            }
+          </ul>
+          @if (s.ocultas) {
+            <button mat-button type="button" class="mas" [attr.data-testid]="'ver-todas-' + s.id" (click)="verTodas(s.id)">
+              Ver las {{ s.items.length }} cuotas
+            </button>
+          }
+        } @else {
+          <p class="vacio" data-testid="estado-vacio">{{ s.vacio }}</p>
+        }
+      </section>
+    }
+  }
+</div>

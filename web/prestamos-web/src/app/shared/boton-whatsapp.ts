@@ -19,13 +19,39 @@ import { Notificar } from './notificar';
         <mat-icon aria-hidden="true">open_in_new</mat-icon> Abrir WhatsApp
       </a>
     } @else {
-      <button mat-stroked-button type="button" data-testid="whatsapp" [disabled]="enviando()" (click)="abrir()">
-        <mat-icon aria-hidden="true">chat</mat-icon> WhatsApp
+      <button
+        mat-stroked-button
+        type="button"
+        data-testid="whatsapp"
+        [class.compacto]="compacto()"
+        [attr.title]="compacto() ? 'WhatsApp' : null"
+        [disabled]="enviando()"
+        (click)="abrir()"
+      >
+        <mat-icon aria-hidden="true">chat</mat-icon> <span class="texto">WhatsApp</span>
       </button>
+    }
+  `,
+  styles: `
+    .compacto {
+      min-width: 44px;
+      padding: 0 10px;
+    }
+    .compacto mat-icon {
+      margin: 0;
+    }
+    .compacto .texto {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
   `,
 })
 export class BotonWhatsapp {
+  readonly compacto = input(false);
   private readonly api = inject(ApiService);
   private readonly notificar = inject(Notificar);
   readonly prestamoId = input.required<string>();

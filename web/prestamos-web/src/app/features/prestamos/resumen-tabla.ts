@@ -20,7 +20,7 @@ import { Estado } from '../../shared/ui';
       <tbody>
         @for (p of prestamos(); track p.id) {
           <tr data-testid="prestamo-fila">
-            <td data-label="Código"><a class="enlace" [routerLink]="['/prestamos', p.id]" data-testid="prestamo-enlace">{{ p.codigo }}</a></td>
+            <td data-label="Código" class="num"><a class="enlace" [routerLink]="['/prestamos', p.id]" data-testid="prestamo-enlace">{{ p.codigo }}</a></td>
             <td data-label="Cliente">{{ p.clienteNombre }}</td>
             <td data-label="Modalidad">{{ p.modalidad === 'FechaLibre' ? 'Fecha libre' : p.modalidad }}</td>
             <td data-label="Entrega" class="num">{{ p.fechaEntrega | fecha }}</td>

@@ -12,6 +12,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { mensajeError } from '../../shared/formularios';
 import { Aviso } from '../../shared/ui';
 import { AccesoGoogle } from './acceso-google';
+import { AccesoMarco } from './acceso-marco';
 
 @Component({
   selector: 'app-login',
@@ -23,11 +24,13 @@ import { AccesoGoogle } from './acceso-google';
     MatInputModule,
     Aviso,
     AccesoGoogle,
+    AccesoMarco,
   ],
   styleUrl: './auth.scss',
   template: `
-    <main class="pagina estrecha">
-      <h1>Iniciar sesión</h1>
+    <app-acceso-marco>
+      <h1>Bienvenido</h1>
+      <p class="sub">Ingrese para ver sus cobros de hoy.</p>
 
       @if (acceso(); as a) {
         @if (a.googleClientId) {
@@ -40,7 +43,7 @@ import { AccesoGoogle } from './acceso-google';
 
         @if (a.conContrasena && !soloGoogle()) {
           @if (a.googleClientId) {
-            <div class="separador">o</div>
+            <div class="separador">o con su correo</div>
           }
           <app-aviso [mensajes]="mensajes()" />
           <form [formGroup]="form" (ngSubmit)="enviar()" novalidate>
@@ -69,7 +72,7 @@ import { AccesoGoogle } from './acceso-google';
       } @else {
         <app-aviso [mensajes]="mensajes()" />
       }
-    </main>
+    </app-acceso-marco>
   `,
 })
 export class Login {

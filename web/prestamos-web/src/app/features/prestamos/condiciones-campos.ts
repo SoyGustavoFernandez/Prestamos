@@ -44,7 +44,7 @@ import { FormCondiciones } from './condiciones';
           <mat-error>{{ error(c().totalManual) }}</mat-error>
         </mat-form-field>
         <mat-form-field>
-          <mat-label>Monto de cuota (opcional)</mat-label>
+          <mat-label>Monto de cuota</mat-label>
           <input matInput inputmode="decimal" formControlName="montoCuotaManual" data-testid="prestamo-cuota-manual" />
           <mat-error>{{ error(c().montoCuotaManual) }}</mat-error>
         </mat-form-field>
@@ -111,7 +111,7 @@ import { FormCondiciones } from './condiciones';
         <mat-error>{{ error(c().fechaPrimeraCuota) }}</mat-error>
       </mat-form-field>
       <mat-form-field class="completo">
-        <mat-label>Notas (opcional)</mat-label>
+        <mat-label>Notas</mat-label>
         <textarea matInput rows="2" formControlName="notas" data-testid="prestamo-notas"></textarea>
         <mat-error>{{ error(c().notas) }}</mat-error>
       </mat-form-field>
