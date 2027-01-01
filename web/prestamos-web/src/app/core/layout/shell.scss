@@ -87,7 +87,9 @@ nav {
     border-right: 1px solid var(--mat-sys-outline-variant);
 
     .marca {
-      display: block;
+      display: flex;
+      align-items: center;
+      gap: 10px;
       padding: 0 16px 20px;
       font: var(--mat-sys-title-large);
       font-family: var(--letra-titulos);

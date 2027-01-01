@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<style>.f{fill:#0D5C46}.s{stroke:#0D5C46}.c{fill:#fff}.k{stroke:#fff}@media (prefers-color-scheme:dark){.f{fill:#fff}.s{stroke:#fff}.c{fill:#0A4535}.k{stroke:#0A4535}}</style>
+<path d="M62 34V18M194 34V18" class="s" stroke-width="16" stroke-linecap="round"/>
+<rect x="35" y="35" width="186" height="184" rx="24" fill="none" class="s" stroke-width="14"/>
+<path d="M36 83h184" class="s" stroke-width="14"/>
+<g class="f"><rect x="64" y="106" width="31" height="28" rx="6"/><rect x="112" y="106" width="31" height="28" rx="6"/><rect x="160" y="106" width="31" height="28" rx="6"/><rect x="64" y="151" width="31" height="28" rx="6"/><rect x="112" y="151" width="31" height="28" rx="6"/></g>
+<circle cx="190" cy="190" r="49" class="f"/>
+<path d="m165 190 17 17 34-38" fill="none" class="k" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

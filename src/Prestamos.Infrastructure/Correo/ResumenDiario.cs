@@ -197,7 +197,7 @@ internal sealed partial class EnvioResumenDiario(
             ? $"<pre>{System.Net.WebUtility.HtmlEncode(texto.ToString())}</pre>"
             : PlantillaCorreo.Accion("Sus cobros de hoy", "buenos días",
                 System.Net.WebUtility.HtmlEncode(texto.ToString()).Replace("\n", "<br>", StringComparison.Ordinal),
-                "Abrir el tablero", url, "Puede desactivar este correo en Configuración.", "Resumen diario de Préstamos.");
+                "Abrir el tablero", url, "Puede desactivar este correo en Configuración.", "Resumen diario de TOMÁS.");
         await correo.EnviarAsync(new CorreoSaliente(destinatario, $"Cobros del {hoy:dd/MM/yyyy}", texto.ToString(), html), ct);
     }
 
