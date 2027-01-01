@@ -1,6 +1,6 @@
 namespace Prestamos.Application.Auth;
 
-public sealed record UsuarioDto(Guid Id, string Email, string Nombre, string Rol, Guid TenantId, string TenantNombre);
+public sealed record UsuarioDto(Guid Id, string Email, string Nombre, string Rol, Guid TenantId, string TenantNombre, bool EsDueno = false);
 
 public sealed record Sesion(
     string AccessToken,

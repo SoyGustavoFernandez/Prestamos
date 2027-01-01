@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { conSesion, sinSesion } from './core/auth/auth.guard';
+import { conSesion, sinSesion, soloDueno } from './core/auth/auth.guard';
 import { Shell } from './core/layout/shell';
 
 export const routes: Routes = [
@@ -118,6 +118,12 @@ export const routes: Routes = [
         title: 'Plantilla de contrato',
         loadComponent: () =>
           import('./features/configuracion/contrato').then((m) => m.ConfigContrato),
+      },
+      {
+        path: 'panel',
+        title: 'Panel del dueño',
+        canActivate: [soloDueno],
+        loadComponent: () => import('./features/dueno/panel').then((m) => m.PanelDueno),
       },
       {
         path: 'configuracion/tokens',

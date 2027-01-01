@@ -30,7 +30,8 @@ nav {
   inset: auto 0 0;
   z-index: 10;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--mat-sys-surface-container);
 

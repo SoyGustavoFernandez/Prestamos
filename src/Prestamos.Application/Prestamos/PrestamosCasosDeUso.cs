@@ -1,6 +1,7 @@
 using FluentValidation;
 using Prestamos.Application.Abstractions;
 using Prestamos.Application.Common;
+using Prestamos.Application.Cuenta;
 using Prestamos.Application.Dtos;
 using Prestamos.Application.Mediator;
 using Prestamos.Domain.Clientes;
@@ -150,12 +151,14 @@ internal sealed class CrearPrestamoHandler(
     IClientesRepositorio clientes,
     IPrestamosRepositorio prestamos,
     IAuditoria auditoria,
+    IControlPlan plan,
     IUnidadDeTrabajo uow) : IRequestHandler<CrearPrestamoCommand, PrestamoDetalleDto>
 {
     public async Task<PrestamoDetalleDto> Handle(CrearPrestamoCommand request, CancellationToken ct)
     {
         var cliente = await clientes.ObtenerAsync(request.ClienteId, ct) ?? throw ApplicationError.NoEncontrado();
         cliente.ExigirActivo();
+        await plan.ExigirAsync(RecursoPlan.PrestamoActivo, ct);
         var config = await contexto.ConfiguracionAsync(ct);
         if (request.TipoInteres == TipoInteres.Tasa)
         {

@@ -5,6 +5,7 @@ using System.Text;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -25,7 +26,8 @@ internal sealed class ServicioAutenticacion(
     IOptions<JwtOptions> options,
     TimeProvider reloj,
     IVerificadorGoogle google,
-    VerificacionCorreo verificacion) : IServicioAutenticacion
+    VerificacionCorreo verificacion,
+    IConfiguration configuration) : IServicioAutenticacion
 {
     /// <summary>Ventana en la que reutilizar un token recién rotado (dos pestañas) no revoca la sesión.</summary>
     private static readonly TimeSpan GraciaRotacion = TimeSpan.FromSeconds(30);
@@ -334,8 +336,9 @@ internal sealed class ServicioAutenticacion(
         return ADto(usuario, await TenantActivoAsync(usuario.TenantId, ct));
     }
 
-    private static UsuarioDto ADto(Usuario u, Tenant t) =>
-        new(u.Id, u.Email!, u.Nombre, u.Rol.ToString(), t.Id, t.Nombre);
+    private UsuarioDto ADto(Usuario u, Tenant t) =>
+        new(u.Id, u.Email!, u.Nombre, u.Rol.ToString(), t.Id, t.Nombre,
+            u.EmailConfirmed && string.Equals(u.Email, configuration["Owner:Email"]?.Trim(), StringComparison.OrdinalIgnoreCase));
 
     private static string Hash(string token) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));

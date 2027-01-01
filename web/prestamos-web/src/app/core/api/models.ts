@@ -31,6 +31,7 @@ export interface Usuario {
   rol: string;
   tenantId: Uuid;
   tenantNombre: string;
+  esDueno?: boolean;
 }
 
 export interface AuthResponse {

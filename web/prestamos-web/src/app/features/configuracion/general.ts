@@ -42,11 +42,12 @@ const tasa = (valor: number | null) =>
     Validators.max(1000),
   ]);
 
+import { MiPlanResumen } from './mi-plan';
 import { MisDatos } from './mis-datos';
 
 @Component({
   selector: 'app-config-general',
-  imports: [MisDatos, ReactiveFormsModule, RouterLink, MatButtonModule, MatIconModule, MatInputModule, MatSelectModule, Aviso, EstadoCarga],
+  imports: [MiPlanResumen, MisDatos, ReactiveFormsModule, RouterLink, MatButtonModule, MatIconModule, MatInputModule, MatSelectModule, Aviso, EstadoCarga],
   templateUrl: './general.html',
   styles: `
     .tasa {

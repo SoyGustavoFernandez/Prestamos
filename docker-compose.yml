@@ -42,6 +42,7 @@ services:
       Auth__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
       Auth__PasswordEnabled: ${AUTH_PASSWORD_ENABLED:-true}
       App__UrlPublica: ${APP_URL:-http://localhost:4280}
+      Owner__Email: ${OWNER_EMAIL:-}
       Correo__Host: ${SMTP_HOST:-}
       Correo__Puerto: ${SMTP_PORT:-587}
       Correo__Usuario: ${SMTP_USER:-}

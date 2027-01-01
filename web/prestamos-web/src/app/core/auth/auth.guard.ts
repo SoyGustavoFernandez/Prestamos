@@ -22,6 +22,12 @@ export const sinSesion: CanActivateFn = () => {
   return auth.usuario() ? router.createUrlTree(['/']) : true;
 };
 
+/** La API vuelve a comprobarlo en cada petición; esto solo evita mostrar la pantalla. */
+export const soloDueno: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  return auth.usuario()?.esDueno ? true : inject(Router).createUrlTree(['/']);
+};
+
 /** Solo admite rutas internas como destino tras iniciar sesión. */
 export function destinoSeguro(url: string | undefined | null): string {
   return url && url.startsWith('/') && !url.startsWith('//') && !url.startsWith('/\\') ? url : '/';

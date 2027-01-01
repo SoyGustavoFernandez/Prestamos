@@ -712,6 +712,32 @@ namespace Prestamos.Infrastructure.Persistence.Migrations
                     b.ToTable("ConfiguracionesTenant", (string)null);
                 });
 
+            modelBuilder.Entity("Prestamos.Domain.Tenants.LimitesPlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Cobradores")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Contratos")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DiasResumen")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ExportacionesMes")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PrestamosActivos")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("LimitesPlan");
+                });
+
             modelBuilder.Entity("Prestamos.Domain.Tenants.PlantillaContrato", b =>
                 {
                     b.Property<Guid>("Id")
@@ -821,6 +847,14 @@ namespace Prestamos.Infrastructure.Persistence.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<string>("Plan")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateOnly?>("PlanHasta")
+                        .HasColumnType("date");
+
                     b.HasKey("Id");
 
                     b.ToTable("Tenants", (string)null);
@@ -928,6 +962,9 @@ namespace Prestamos.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("int");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
 
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()

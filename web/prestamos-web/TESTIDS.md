@@ -61,3 +61,4 @@ Tokens: `token-nombre`, `token-crear`, `token-valor` (se muestra una sola vez), 
 `/registro` puede terminar en `registro-pendiente` (con correo configurado) · `/verificar#token`: `verificar-estado`.
 Tablero: `tablero-fecha` (fecha larga bajo el saludo).
 Términos: `registro-terminos`, `google-terminos` · Configuración, «Mis datos»: `exportar-datos`, `eliminar-cuenta`, `eliminar-confirmacion`, `eliminar-cuenta-confirmar` · rutas públicas `/terminos`, `/privacidad`.
+`mi-plan` (Configuración) · `/panel` (solo dueño): `nav-panel`, `dueno-cuenta`, `dueno-activar-mes`, `dueno-gratis`, `limite-<campo>`, `dueno-guardar-limites`.

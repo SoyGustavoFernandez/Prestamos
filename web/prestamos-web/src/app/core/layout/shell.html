@@ -3,7 +3,7 @@
 </a>
 <nav aria-label="Principal">
   <span class="marca">Préstamos</span>
-  @for (seccion of secciones; track seccion.ruta) {
+  @for (seccion of secciones(); track seccion.ruta) {
     <a
       [routerLink]="seccion.ruta"
       routerLinkActive="activo"

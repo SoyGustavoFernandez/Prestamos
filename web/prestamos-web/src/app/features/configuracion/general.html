@@ -91,6 +91,7 @@
     </form>
   }
   @if (auth.usuario(); as u) {
+    <app-mi-plan />
     <app-mis-datos [negocio]="u.tenantNombre" />
   }
 </div>

@@ -21,6 +21,8 @@ public class PrestamosDbContext(
 {
     public DbSet<Tenant> Tenants => Set<Tenant>();
 
+    public DbSet<LimitesPlan> LimitesPlan => Set<LimitesPlan>();
+
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     public DbSet<Cliente> Clientes => Set<Cliente>();

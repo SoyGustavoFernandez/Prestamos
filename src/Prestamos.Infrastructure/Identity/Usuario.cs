@@ -5,6 +5,7 @@ namespace Prestamos.Infrastructure.Identity;
 public enum RolUsuario
 {
     Administrador,
+    Cobrador,
 }
 
 /// <summary>
@@ -22,6 +23,9 @@ public sealed class Usuario : IdentityUser<Guid>
     public bool RequiereVerificacion { get; set; }
 
     public DateTimeOffset? TerminosAceptadosEn { get; set; }
+
+    /// <summary>false: el propietario le quitó el acceso.</summary>
+    public bool Activo { get; set; } = true;
 }
 
 public sealed class RefreshToken

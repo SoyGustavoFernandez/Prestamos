@@ -372,3 +372,9 @@ Se exige a las cuentas nuevas con contraseña cuando el ambiente puede enviar co
 - `POST /auth/registro` exige `aceptaTerminos: true`; `POST /auth/google` también, solo al crear el negocio.
 - `GET /cuenta/exportar` → JSON con los datos del negocio en curso.
 - `POST /cuenta/eliminar` `{ confirmacion: nombreNegocio }` → `204`; `409 confirmacion_incorrecta`. Borra datos, archivos y usuarios del negocio.
+### Planes y panel del dueño
+
+- `GET /plan` → `{ plan: "Gratis"|"Pago", hasta: date?, limites, uso }`.
+- Crear préstamo, generar el primer contrato de un préstamo y exportar responden `409 plan_limite` al llegar al tope del plan gratuito. Pagos y consultas nunca se limitan.
+- Solo el dueño (`Owner:Email` verificado; para el resto `404`): `GET /dueno/panel`, `PUT /dueno/cuentas/{id}/plan` `{ plan, hasta? }`, `PUT /dueno/limites` `{ prestamosActivos, contratos, exportacionesMes, diasResumen, cobradores }` (0–999999).
+- La sesión incluye `usuario.esDueno`.

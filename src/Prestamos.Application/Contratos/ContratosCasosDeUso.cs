@@ -2,6 +2,7 @@ using System.Globalization;
 using FluentValidation;
 using Prestamos.Application.Abstractions;
 using Prestamos.Application.Common;
+using Prestamos.Application.Cuenta;
 using Prestamos.Application.Dtos;
 using Prestamos.Application.Mediator;
 using Prestamos.Application.Pagos;
@@ -173,12 +174,19 @@ internal sealed class GenerarContratoHandler(
     OperacionesPrestamo ops,
     IConfiguracionRepositorio configuraciones,
     IGeneradorPdf pdf,
-    IAlmacenamientoArchivos archivos) : IRequestHandler<GenerarContratoCommand, ContratoDto>
+    IAlmacenamientoArchivos archivos,
+    IControlPlan plan) : IRequestHandler<GenerarContratoCommand, ContratoDto>
 {
     public async Task<ContratoDto> Handle(GenerarContratoCommand request, CancellationToken ct)
     {
         var prestamo = await ops.CargarAsync(request.PrestamoId, ct);
         prestamo.ExigirNoAnulado();
+        // Volver a generar el contrato de un préstamo no gasta otro.
+        if (prestamo.Contrato?.PdfGeneradoRuta is null)
+        {
+            await plan.ExigirAsync(RecursoPlan.Contrato, ct);
+        }
+
         var cliente = await ops.ClienteAsync(prestamo, ct);
         var plantilla = await configuraciones.PlantillaContratoActivaAsync(ct);
         var (valores, filas) = ContratoMapeo.Armar(prestamo, cliente, await ops.Contexto.ConfiguracionAsync(ct), await ops.Contexto.HoyAsync(ct));

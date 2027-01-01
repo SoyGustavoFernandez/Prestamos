@@ -36,6 +36,20 @@ public sealed class Tenant : Entidad
         Nombre = limpio;
     }
 
+    public TipoPlan Plan { get; private set; } = TipoPlan.Gratis;
+
+    /// <summary>Último día del plan de pago; null = sin vencimiento.</summary>
+    public DateOnly? PlanHasta { get; private set; }
+
+    public void CambiarPlan(TipoPlan plan, DateOnly? hasta)
+    {
+        Plan = plan;
+        PlanHasta = plan == TipoPlan.Pago ? hasta : null;
+    }
+
+    public TipoPlan PlanVigente(DateOnly hoy) =>
+        Plan == TipoPlan.Pago && (PlanHasta is null || PlanHasta >= hoy) ? TipoPlan.Pago : TipoPlan.Gratis;
+
     public void Suspender() => Estado = EstadoTenant.Suspendido;
 
     public void Activar() => Estado = EstadoTenant.Activo;
