@@ -55,3 +55,7 @@ h1 {
   justify-content: flex-end;
   margin: -8px 0 4px;
 }
+.error {
+  color: var(--estado-vencido);
+  font: var(--mat-sys-body-small);
+}

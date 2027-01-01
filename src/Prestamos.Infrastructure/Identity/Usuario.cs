@@ -20,6 +20,8 @@ public sealed class Usuario : IdentityUser<Guid>
 
     /// <summary>No puede entrar con contraseña hasta confirmar el correo. Las cuentas anteriores quedan en false.</summary>
     public bool RequiereVerificacion { get; set; }
+
+    public DateTimeOffset? TerminosAceptadosEn { get; set; }
 }
 
 public sealed class RefreshToken

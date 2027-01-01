@@ -99,6 +99,7 @@ export async function registrar(ctx: APIRequestContext, sufijo = unico()): Promi
     nombre: `Dueño ${sufijo}`,
     email: `e2e.${sufijo}@prestamos.test`,
     password: 'Clave-E2E-2026a',
+    aceptaTerminos: true,
   };
   for (let intento = 0; intento < 12; intento++) {
     const r = await ctx.post('/api/v1/auth/registro', { data: datos });

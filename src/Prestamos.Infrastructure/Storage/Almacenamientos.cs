@@ -56,6 +56,18 @@ internal sealed class AlmacenamientoLocal(ITenantActual tenant, StorageOptions o
         Stream? contenido = RutaArchivo.EsDelTenant(tenant, ruta) && File.Exists(origen) ? File.OpenRead(origen) : null;
         return Task.FromResult(contenido);
     }
+
+    public Task EliminarDelTenantAsync(CancellationToken ct)
+    {
+        var id = tenant.TenantId ?? throw new InvalidOperationException("No hay tenant en el contexto.");
+        var carpeta = Path.Combine(Path.GetFullPath(options.LocalPath), id.ToString("N"));
+        if (Directory.Exists(carpeta))
+        {
+            Directory.Delete(carpeta, recursive: true);
+        }
+
+        return Task.CompletedTask;
+    }
 }
 
 internal sealed class AlmacenamientoBlob(ITenantActual tenant, BlobContainerClient contenedor) : IAlmacenamientoArchivos
@@ -80,5 +92,19 @@ internal sealed class AlmacenamientoBlob(ITenantActual tenant, BlobContainerClie
 
         var blob = contenedor.GetBlobClient(ruta);
         return await blob.ExistsAsync(ct) ? await blob.OpenReadAsync(cancellationToken: ct) : null;
+    }
+
+    public async Task EliminarDelTenantAsync(CancellationToken ct)
+    {
+        var id = tenant.TenantId ?? throw new InvalidOperationException("No hay tenant en el contexto.");
+        if (!await contenedor.ExistsAsync(ct))
+        {
+            return;
+        }
+
+        await foreach (var blob in contenedor.GetBlobsAsync(BlobTraits.None, BlobStates.None, $"{id:N}/", ct))
+        {
+            await contenedor.DeleteBlobIfExistsAsync(blob.Name, cancellationToken: ct);
+        }
     }
 }

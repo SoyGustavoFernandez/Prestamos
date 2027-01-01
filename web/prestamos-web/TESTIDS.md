@@ -60,3 +60,4 @@ Tokens: `token-nombre`, `token-crear`, `token-valor` (se muestra una sola vez), 
 `login-olvido` (solo con correo configurado) · `/recuperar`: `recuperar-email`, `recuperar-enviar`, `recuperar-enviado` · `/restablecer#token`: `restablecer-password`, `restablecer-guardar`, `restablecer-listo`.
 `/registro` puede terminar en `registro-pendiente` (con correo configurado) · `/verificar#token`: `verificar-estado`.
 Tablero: `tablero-fecha` (fecha larga bajo el saludo).
+Términos: `registro-terminos`, `google-terminos` · Configuración, «Mis datos»: `exportar-datos`, `eliminar-cuenta`, `eliminar-confirmacion`, `eliminar-cuenta-confirmar` · rutas públicas `/terminos`, `/privacidad`.

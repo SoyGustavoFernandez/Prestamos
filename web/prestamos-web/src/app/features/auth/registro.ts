@@ -7,6 +7,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
@@ -28,6 +29,7 @@ const texto = (...validadores: ValidatorFn[]) =>
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
+    MatCheckboxModule,
     MatIconModule,
     MatInputModule,
     Aviso,
@@ -78,6 +80,13 @@ const texto = (...validadores: ValidatorFn[]) =>
           <mat-hint>Mínimo 10 caracteres, con mayúscula, minúscula y número.</mat-hint>
           <mat-error>{{ error(form.controls.password) }}</mat-error>
         </mat-form-field>
+        <mat-checkbox formControlName="aceptaTerminos" data-testid="registro-terminos">
+          Acepto los <a class="enlace" routerLink="/terminos" target="_blank">términos</a> y la
+          <a class="enlace" routerLink="/privacidad" target="_blank">política de privacidad</a>
+        </mat-checkbox>
+        @if (form.controls.aceptaTerminos.touched && form.controls.aceptaTerminos.invalid) {
+          <p class="error" role="alert">Debe aceptarlos para crear la cuenta.</p>
+        }
         <button mat-flat-button type="submit" class="ancho principal" data-testid="registro-enviar" [disabled]="enviando()">
           {{ enviando() ? 'Creando…' : 'Crear cuenta' }}
         </button>
@@ -104,6 +113,7 @@ export class Registro {
     password: texto((c) =>
       /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{10,}$/.test(c.value) ? null : { password: true },
     ),
+    aceptaTerminos: new FormControl(false, { nonNullable: true, validators: [Validators.requiredTrue] }),
   });
 
   constructor() {

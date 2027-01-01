@@ -30,7 +30,7 @@ public class BaseTests
 
         (await accion.Should().ThrowAsync<ValidationException>()).Which.Errors
             .Select(e => e.PropertyName).Distinct()
-            .Should().BeEquivalentTo("NombreNegocio", "Nombre", "Email", "Password");
+            .Should().BeEquivalentTo("NombreNegocio", "Nombre", "Email", "Password", "AceptaTerminos");
     }
 
     [Fact]

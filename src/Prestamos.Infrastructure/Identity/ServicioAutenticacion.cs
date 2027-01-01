@@ -178,6 +178,8 @@ internal sealed class ServicioAutenticacion(
             Email = email,
             Nombre = nombre,
             TenantId = tenant.Id,
+            // Ambas altas exigen haberlos aceptado (validadores de registro y de Google).
+            TerminosAceptadosEn = reloj.GetUtcNow(),
         };
 
         var resultado = await crear(usuario);

@@ -26,9 +26,9 @@ export class AuthService {
     return this.http.get<Acceso>(`${BASE}/acceso`);
   }
 
-  google(credential: string, nombreNegocio: string | null = null) {
+  google(credential: string, nombreNegocio: string | null = null, aceptaTerminos = false) {
     return this.http
-      .post<AuthResponse>(`${BASE}/google`, { credential, nombreNegocio })
+      .post<AuthResponse>(`${BASE}/google`, { credential, nombreNegocio, aceptaTerminos })
       .pipe(tap((r) => this.guardar(r)));
   }
 

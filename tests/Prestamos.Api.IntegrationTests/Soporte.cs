@@ -52,7 +52,7 @@ public sealed class Sesion
         var http = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), HandleCookies = false });
         var email = $"u{Guid.NewGuid():N}@example.test";
         var respuesta = await http.PostAsJsonAsync("/api/v1/auth/registro",
-            new { nombreNegocio = negocio, nombre = "Persona Demo", email, password = Password });
+            new { nombreNegocio = negocio, nombre = "Persona Demo", email, password = Password, aceptaTerminos = true });
         respuesta.EnsureSuccessStatusCode();
         var json = await respuesta.Content.ReadFromJsonAsync<JsonElement>();
         http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", json.GetProperty("accessToken").GetString());

@@ -11,4 +11,7 @@ public interface IAlmacenamientoArchivos
 
     /// <returns>null si no existe o no pertenece al tenant actual.</returns>
     Task<Stream?> AbrirAsync(string ruta, CancellationToken ct);
+
+    /// <summary>Borra todos los archivos del tenant en curso.</summary>
+    Task EliminarDelTenantAsync(CancellationToken ct);
 }

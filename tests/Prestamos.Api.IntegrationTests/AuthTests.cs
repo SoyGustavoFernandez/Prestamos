@@ -21,7 +21,7 @@ public class AuthTests(ApiFixture fixture)
 
     private static Task<HttpResponseMessage> Registrar(HttpClient cliente, string email) =>
         cliente.PostAsJsonAsync("/api/v1/auth/registro",
-            new { nombreNegocio = "Créditos Demo", nombre = "Persona Demo", email, password = Password });
+            new { nombreNegocio = "Créditos Demo", nombre = "Persona Demo", email, password = Password, aceptaTerminos = true });
 
     private static string Cookie(HttpResponseMessage r) => r.Headers.GetValues("Set-Cookie").Single().Split(';')[0];
 
@@ -46,7 +46,7 @@ public class AuthTests(ApiFixture fixture)
         setCookie.Should().ContainEquivalentOf("httponly").And.ContainEquivalentOf("samesite=strict")
             .And.ContainEquivalentOf("secure").And.Contain("path=/api/v1/auth");
 
-        var login = await cliente.PostAsJsonAsync("/api/v1/auth/login", new { email, password = Password });
+        var login = await cliente.PostAsJsonAsync("/api/v1/auth/login", new { email, password = Password, aceptaTerminos = true });
         login.StatusCode.Should().Be(HttpStatusCode.OK);
         var token = (await Json(login)).GetProperty("accessToken").GetString();
 
@@ -91,7 +91,7 @@ public class AuthTests(ApiFixture fixture)
                 .StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         }
 
-        var conLaBuena = await cliente.PostAsJsonAsync("/api/v1/auth/login", new { email, password = Password });
+        var conLaBuena = await cliente.PostAsJsonAsync("/api/v1/auth/login", new { email, password = Password, aceptaTerminos = true });
         conLaBuena.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await Json(conLaBuena)).GetProperty("code").GetString().Should().Be("credenciales_invalidas");
     }

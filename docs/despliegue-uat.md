@@ -76,7 +76,7 @@ La clave se guarda como secreto `smtp-password` de la Container App. Se usa el p
 
 3. Solo si el repositorio y la imagen pasan a ser privados: crear un token para que Azure la descargue: GitHub → Settings → Developer settings → Personal access tokens → **Tokens (classic)** → solo el permiso `read:packages`.
 4. En ese caso, guardarlo en el repositorio: Settings → Secrets and variables → Actions → New repository secret, nombre `GHCR_TOKEN`.
-5. Publicar con el push a `uat`.
+5. Publicar con el push a `qa`.
 6. Si *Log in to Azure* falla por el *subject*, copiar el que muestra el aviso "OIDC subject" del workflow y ejecutar:
 
    ```powershell

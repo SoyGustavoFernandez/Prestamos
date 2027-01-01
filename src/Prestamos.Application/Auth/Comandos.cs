@@ -4,7 +4,7 @@ using Prestamos.Domain.Tenants;
 
 namespace Prestamos.Application.Auth;
 
-public sealed record RegistrarCommand(string NombreNegocio, string Nombre, string Email, string Password)
+public sealed record RegistrarCommand(string NombreNegocio, string Nombre, string Email, string Password, bool AceptaTerminos = false)
     : IRequest<Sesion?>;
 
 public sealed record VerificarCorreoCommand(string Token) : IRequest<Unit>;
@@ -12,7 +12,7 @@ public sealed record VerificarCorreoCommand(string Token) : IRequest<Unit>;
 public sealed record LoginCommand(string Email, string Password) : IRequest<Sesion>;
 
 /// <summary>`Credential` es el ID token que entrega el botón de Google. `NombreNegocio` solo se pide la primera vez.</summary>
-public sealed record IniciarConGoogleCommand(string Credential, string? NombreNegocio) : IRequest<Sesion>;
+public sealed record IniciarConGoogleCommand(string Credential, string? NombreNegocio, bool AceptaTerminos = false) : IRequest<Sesion>;
 
 public sealed record RefrescarCommand(string? RefreshToken) : IRequest<Sesion>;
 
@@ -26,6 +26,7 @@ internal sealed class RegistrarValidator : AbstractValidator<RegistrarCommand>
     {
         RuleFor(x => x.NombreNegocio).NotEmpty().WithMessage("Ingrese el nombre del negocio.")
             .Length(2, Tenant.NombreMaximo).WithMessage("Debe tener entre 2 y 150 caracteres.");
+        RuleFor(x => x.AceptaTerminos).Equal(true).WithMessage("Debe aceptar los términos y la política de privacidad.");
         RuleFor(x => x.Nombre).NotEmpty().WithMessage("Ingrese su nombre.")
             .Length(2, 100).WithMessage("Debe tener entre 2 y 100 caracteres.");
         RuleFor(x => x.Email).NotEmpty().WithMessage("Ingrese el correo.")
@@ -55,6 +56,8 @@ internal sealed class IniciarConGoogleValidator : AbstractValidator<IniciarConGo
         RuleFor(x => x.NombreNegocio)
             .Must(n => n is null || n.Trim().Length is >= 2 and <= Tenant.NombreMaximo)
             .WithMessage("Debe tener entre 2 y 150 caracteres.");
+        RuleFor(x => x.AceptaTerminos).Equal(true).When(x => x.NombreNegocio is not null)
+            .WithMessage("Debe aceptar los términos y la política de privacidad.");
     }
 }
 

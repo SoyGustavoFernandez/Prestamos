@@ -16,6 +16,7 @@ test.describe('Acceso (registro, login, rutas protegidas)', () => {
     await page.getByTestId('registro-nombre').fill('Dueña de Prueba');
     await page.getByTestId('registro-email').fill(email);
     await page.getByTestId('registro-password').fill('Clave-E2E-2026a');
+    await page.getByTestId('registro-terminos').locator('input').setChecked(true);
     await page.getByTestId('registro-enviar').click();
 
     await expect(page.getByTestId('total-por-cobrar-hoy')).toBeVisible();
@@ -44,6 +45,7 @@ test.describe('Acceso (registro, login, rutas protegidas)', () => {
     await page.getByTestId('registro-nombre').fill('Otra Persona');
     await page.getByTestId('registro-email').fill(existente.email);
     await page.getByTestId('registro-password').fill('corta');
+    await page.getByTestId('registro-terminos').locator('input').setChecked(true);
     await page.getByTestId('registro-enviar').click();
     await expect(page.getByText('Use al menos 10 caracteres')).toBeVisible();
 

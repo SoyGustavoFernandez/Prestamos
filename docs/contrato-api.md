@@ -367,3 +367,8 @@ Se exige a las cuentas nuevas con contraseña cuando el ambiente puede enviar co
 | `POST /auth/registro` | como antes | `201` con sesión, o `202 { verificacionPendiente: true }` sin sesión |
 | `POST /auth/verificar` | `{ token }` | `204`; `409 enlace_invalido` |
 | `POST /auth/login` | como antes | `403 correo_sin_verificar` si la contraseña es correcta y falta confirmar (reenvía el enlace) |
+### Términos y datos de la cuenta
+
+- `POST /auth/registro` exige `aceptaTerminos: true`; `POST /auth/google` también, solo al crear el negocio.
+- `GET /cuenta/exportar` → JSON con los datos del negocio en curso.
+- `POST /cuenta/eliminar` `{ confirmacion: nombreNegocio }` → `204`; `409 confirmacion_incorrecta`. Borra datos, archivos y usuarios del negocio.

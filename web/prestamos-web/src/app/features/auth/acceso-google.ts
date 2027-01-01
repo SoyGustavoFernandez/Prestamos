@@ -1,8 +1,9 @@
 import { Component, inject, input, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatInputModule } from '@angular/material/input';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { leerError } from '../../core/api/errores';
 import { destinoSeguro } from '../../core/auth/auth.guard';
@@ -14,7 +15,7 @@ import { BotonGoogle } from './boton-google';
 /** Entrada con Google, incluido el paso del primer ingreso: pedir el nombre del negocio. */
 @Component({
   selector: 'app-acceso-google',
-  imports: [ReactiveFormsModule, MatButtonModule, MatInputModule, Aviso, BotonGoogle],
+  imports: [ReactiveFormsModule, RouterLink, MatCheckboxModule, MatButtonModule, MatInputModule, Aviso, BotonGoogle],
   styleUrl: './auth.scss',
   template: `
     <app-aviso [mensajes]="mensajes()" />
@@ -26,6 +27,10 @@ import { BotonGoogle } from './boton-google';
           <input matInput formControlName="nombreNegocio" autocomplete="organization" data-testid="google-negocio" />
           <mat-error>{{ error(negocio.controls.nombreNegocio) }}</mat-error>
         </mat-form-field>
+        <mat-checkbox formControlName="aceptaTerminos" data-testid="google-terminos">
+          Acepto los <a class="enlace" routerLink="/terminos" target="_blank">términos</a> y la
+          <a class="enlace" routerLink="/privacidad" target="_blank">política de privacidad</a>
+        </mat-checkbox>
         <button mat-flat-button type="submit" class="ancho principal" data-testid="google-crear" [disabled]="enviando()">
           {{ enviando() ? 'Creando…' : 'Crear y entrar' }}
         </button>
@@ -52,6 +57,7 @@ export class AccesoGoogle {
       nonNullable: true,
       validators: [Validators.required, Validators.minLength(2), Validators.maxLength(150)],
     }),
+    aceptaTerminos: new FormControl(false, { nonNullable: true, validators: [Validators.requiredTrue] }),
   });
 
   entrar(credencial: string) {
@@ -72,7 +78,7 @@ export class AccesoGoogle {
     if (this.negocio.invalid || this.enviando() || !credencial) return;
     this.enviando.set(true);
     this.mensajes.set([]);
-    this.auth.google(credencial, this.negocio.getRawValue().nombreNegocio.trim()).subscribe({
+    this.auth.google(credencial, this.negocio.getRawValue().nombreNegocio.trim(), true).subscribe({
       next: () => this.alTablero(),
       error: (e) => {
         this.enviando.set(false);

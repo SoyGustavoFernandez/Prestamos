@@ -22,6 +22,8 @@ export const routes: Routes = [
     canActivate: [sinSesion],
     loadComponent: () => import('./features/auth/recuperar').then((m) => m.Recuperar),
   },
+  { path: 'terminos', title: 'Términos de uso', data: { pagina: 'terminos' }, loadComponent: () => import('./features/legal/legal').then((m) => m.Legal) },
+  { path: 'privacidad', title: 'Privacidad', data: { pagina: 'privacidad' }, loadComponent: () => import('./features/legal/legal').then((m) => m.Legal) },
   {
     path: 'verificar',
     title: 'Confirmar correo',

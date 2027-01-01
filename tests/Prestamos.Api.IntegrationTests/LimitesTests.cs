@@ -15,6 +15,7 @@ public class LimitesTests(ApiFixture fixture)
         nombre = "Persona Demo",
         email = $"u{Guid.NewGuid():N}@example.test",
         password = Sesion.Password,
+        aceptaTerminos = true,
     };
 
     [Fact]

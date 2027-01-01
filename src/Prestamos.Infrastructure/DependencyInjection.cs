@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Prestamos.Application.Abstractions;
 using Prestamos.Application.Auth;
+using Prestamos.Application.Cuenta;
 using Prestamos.Infrastructure.Correo;
 using Prestamos.Infrastructure.Identity;
 using Prestamos.Infrastructure.Pdf;
@@ -48,6 +49,7 @@ public static class DependencyInjection
         services.AddScoped<IConfiguracionRepositorio, ConfiguracionRepositorio>();
         services.AddScoped<IAuditoria, AuditoriaRepositorio>();
         services.AddScoped<IConsultas, Consultas>();
+        services.AddScoped<IServicioCuenta, ServicioCuenta>();
         services.AddScoped<ITenantInicializador, TenantInicializador>();
         services.AddScoped<TokensApiServicio>();
         services.AddSingleton<IGeneradorPdf, GeneradorPdf>();

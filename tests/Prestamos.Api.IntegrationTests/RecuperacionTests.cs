@@ -68,7 +68,7 @@ public class RecuperacionTests(ApiFixture fixture)
 
     private static Task<HttpResponseMessage> Registrar(HttpClient c, string email) =>
         c.PostAsJsonAsync("/api/v1/auth/registro",
-            new { nombreNegocio = "Créditos Demo", nombre = "Persona Demo", email, password = Anterior });
+            new { nombreNegocio = "Créditos Demo", nombre = "Persona Demo", email, password = Anterior, aceptaTerminos = true });
 
     private static Task<HttpResponseMessage> Recuperar(HttpClient c, string email) =>
         c.PostAsJsonAsync("/api/v1/auth/recuperar", new { email });
@@ -169,7 +169,7 @@ public class RecuperacionTests(ApiFixture fixture)
         var registro = await Registrar(cliente, email);
         registro.StatusCode.Should().Be(HttpStatusCode.Accepted);
         registro.Headers.Contains("Set-Cookie").Should().BeFalse();
-        var antes = await cliente.PostAsJsonAsync("/api/v1/auth/login", new { email, password = Anterior });
+        var antes = await cliente.PostAsJsonAsync("/api/v1/auth/login", new { email, password = Anterior, aceptaTerminos = true });
         antes.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await Codigo(antes)).Should().Be("correo_sin_verificar");
 

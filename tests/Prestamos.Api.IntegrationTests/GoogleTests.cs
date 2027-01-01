@@ -42,11 +42,11 @@ public class GoogleTests(ApiFixture fixture)
         });
 
     private static Task<HttpResponseMessage> Google(HttpClient c, string credential, string? nombreNegocio = null) =>
-        c.PostAsJsonAsync("/api/v1/auth/google", new { credential, nombreNegocio });
+        c.PostAsJsonAsync("/api/v1/auth/google", new { credential, nombreNegocio, aceptaTerminos = true });
 
     private static Task<HttpResponseMessage> Registrar(HttpClient c, string email) =>
         c.PostAsJsonAsync("/api/v1/auth/registro",
-            new { nombreNegocio = "Créditos Demo", nombre = "Persona Demo", email, password = Password });
+            new { nombreNegocio = "Créditos Demo", nombre = "Persona Demo", email, password = Password, aceptaTerminos = true });
 
     private static async Task<JsonElement> Json(HttpResponseMessage r) => await r.Content.ReadFromJsonAsync<JsonElement>();
 
