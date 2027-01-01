@@ -50,6 +50,18 @@ public sealed class AplicacionWebTests : IDisposable
         salud.Headers.GetValues("Content-Security-Policy").Single().Should().StartWith("default-src 'none'");
     }
 
+    [Fact]
+    public async Task Solo_con_el_ajuste_activo_se_pide_a_los_buscadores_no_mostrar_la_pagina()
+    {
+        using var oculta = _factory.WithWebHostBuilder(b => b.UseSetting("Buscadores:Ocultar", "true"));
+
+        var deQa = await oculta.CreateClient().GetAsync("/");
+        var deProduccion = await _factory.CreateClient().GetAsync("/");
+
+        deQa.Headers.GetValues("X-Robots-Tag").Should().Equal("noindex, nofollow");
+        deProduccion.Headers.Contains("X-Robots-Tag").Should().BeFalse();
+    }
+
     public void Dispose()
     {
         _factory.Dispose();

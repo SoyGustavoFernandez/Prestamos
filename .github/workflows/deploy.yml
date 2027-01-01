@@ -96,6 +96,10 @@ jobs:
             az containerapp registry set --resource-group "$RESOURCE_GROUP" --name "$APP_NAME" --server ghcr.io --username "$GITHUB_REPOSITORY_OWNER" --password "$GHCR_TOKEN" --output none
           fi
           ajustes=()
+          # QA no debe aparecer en los buscadores.
+          if [ "$GITHUB_REF_NAME" = "qa" ]; then
+            ajustes+=("Buscadores__Ocultar=true")
+          fi
           if [ -n "$GOOGLE_CLIENT_ID" ]; then
             ajustes+=("Auth__Google__ClientId=$GOOGLE_CLIENT_ID")
           fi

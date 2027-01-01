@@ -27,7 +27,8 @@ internal sealed class CorrelationIdMiddleware(RequestDelegate next)
     }
 }
 
-internal sealed partial class SecurityHeadersMiddleware(RequestDelegate next, IWebHostEnvironment entorno)
+internal sealed partial class SecurityHeadersMiddleware(
+    RequestDelegate next, IWebHostEnvironment entorno, IConfiguration configuracion)
 {
     // La misma política que web/nginx.conf aplica a la aplicación Angular.
     private const string CspWeb =
@@ -38,6 +39,9 @@ internal sealed partial class SecurityHeadersMiddleware(RequestDelegate next, IW
         + "base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
     private readonly bool _sirveWeb = AplicacionWeb.Incluida(entorno);
+
+    // QA no debe aparecer en los buscadores.
+    private readonly bool _ocultarEnBuscadores = configuracion.GetValue<bool>("Buscadores:Ocultar");
 
     [GeneratedRegex(@"-[A-Z0-9]{8}\.(js|css|woff2)$")]
     private static partial Regex ArchivoConHash();
@@ -58,6 +62,11 @@ internal sealed partial class SecurityHeadersMiddleware(RequestDelegate next, IW
             headers.CacheControl = !esWeb ? "no-store"
                 : ArchivoConHash().IsMatch(ruta.Value ?? string.Empty) ? "public, max-age=31536000, immutable"
                 : "no-cache";
+            if (_ocultarEnBuscadores)
+            {
+                headers["X-Robots-Tag"] = "noindex, nofollow";
+            }
+
             return Task.CompletedTask;
         });
         return next(context);
