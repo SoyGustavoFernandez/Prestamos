@@ -1,17 +1,19 @@
-﻿# Prepara el ambiente de pruebas en Azure. Recursos propios de Préstamos, en opciones gratuitas.
+# Prepara un ambiente (QA o producción) en Azure. Recursos propios de Préstamos, en opciones gratuitas.
 # Se puede ejecutar de nuevo: no vuelve a generar los secretos de una aplicación que ya existe.
 # Ningún secreto se muestra ni se guarda en disco.
 #
-#   ./infra/setup-uat.ps1 -Image <imagen> -RegistryServer <servidor> -RegistryUser <usuario> -RegistryPassword <clave>
-#   ./infra/setup-uat.ps1 -Subject "repo:..."     añade la confianza para el subject que muestre GitHub Actions
+#   ./infra/setup-azure.ps1 -Environment production -Image ghcr.io/soygustavofernandez/prestamos:<sha>
+#   ./infra/setup-azure.ps1 -Environment qa
+#
+# Si la imagen es privada, añadir -RegistryServer, -RegistryUser y -RegistryPassword.
 param(
+    [Parameter(Mandatory)]
+    [ValidateSet('qa', 'production')]
+    [string]$Environment,
     [string]$Subscription = '7be37ef8-b0a2-4498-9f97-dae402943c21', # Azure for Students
     [string]$Location = 'brazilsouth',
-    [string]$ResourceGroup = 'rg-prestamos-uat',
-    [string]$SqlServerName = 'sql-prestamos-uat-gfs',
-    [string]$StorageName = 'stprestamosuatgfs',
-    [string]$Repository = 'SoyGustavoFernandez/prestamos',
-    [string]$Subject = '',
+    # El subject OIDC que muestra GitHub Actions. Distingue mayúsculas.
+    [string]$Subject = "repo:SoyGustavoFernandez@44619972/Prestamos@1507752079:environment:$Environment",
     [string]$Image = '',
     [string]$RegistryServer = '',
     [string]$RegistryUser = '',
@@ -19,8 +21,23 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$AppName = 'ca-prestamos'
-$EnvName = 'cae-prestamos-uat'
+
+# Los nombres deben coincidir con los de .github/workflows/deploy.yml. QA conserva los que tenía como UAT.
+if ($Environment -eq 'qa') {
+    $Sufijo = 'uat'
+    $AppName = 'ca-prestamos'
+    $Dominio = 'prestamosqa.kompila.pe'
+}
+else {
+    $Sufijo = 'prod'
+    $AppName = 'ca-prestamos-prod'
+    $Dominio = 'prestamos.kompila.pe'
+}
+$ResourceGroup = "rg-prestamos-$Sufijo"
+$EnvName = "cae-prestamos-$Sufijo"
+$LogName = "log-prestamos-$Sufijo"
+$SqlServerName = "sql-prestamos-$Sufijo-gfs"
+$StorageName = "stprestamos${Sufijo}gfs"
 
 # Ejecuta az siempre contra la suscripción indicada y se detiene si falla.
 function Invoke-Az {
@@ -47,9 +64,9 @@ Invoke-Az group create -n $ResourceGroup -l $Location --output none
 Write-Host 'Registros y entorno de Container Apps...'
 if (@(Invoke-Az containerapp env list -g $ResourceGroup --query "[].name" -o tsv) -notcontains $EnvName) {
     # Tope de 0.1 GB al día, dentro de la franquicia gratuita.
-    Invoke-Az monitor log-analytics workspace create -g $ResourceGroup -n log-prestamos-uat -l $Location --retention-time 30 --quota 0.1 --output none
-    $idRegistros = Invoke-Az monitor log-analytics workspace show -g $ResourceGroup -n log-prestamos-uat --query customerId -o tsv
-    $claveRegistros = Invoke-Az monitor log-analytics workspace get-shared-keys -g $ResourceGroup -n log-prestamos-uat --query primarySharedKey -o tsv
+    Invoke-Az monitor log-analytics workspace create -g $ResourceGroup -n $LogName -l $Location --retention-time 30 --quota 0.1 --output none
+    $idRegistros = Invoke-Az monitor log-analytics workspace show -g $ResourceGroup -n $LogName --query customerId -o tsv
+    $claveRegistros = Invoke-Az monitor log-analytics workspace get-shared-keys -g $ResourceGroup -n $LogName --query primarySharedKey -o tsv
     Invoke-Az containerapp env create -g $ResourceGroup -n $EnvName -l $Location --environment-mode Express --logs-workspace-id $idRegistros --logs-workspace-key $claveRegistros --output none
 }
 
@@ -62,14 +79,10 @@ Write-Host 'Identidad de despliegue para GitHub Actions...'
 $identidad = Invoke-Az identity create -g $ResourceGroup -n id-prestamos-github -l $Location -o json | ConvertFrom-Json
 $idGrupo = Invoke-Az group show -n $ResourceGroup --query id -o tsv
 if (-not (Invoke-Az role assignment list --scope $idGrupo --assignee $identidad.principalId --query "[].id" -o tsv)) {
-    # Solo puede tocar el grupo de recursos de Préstamos.
+    # Solo puede tocar el grupo de recursos de este ambiente.
     Invoke-Az role assignment create --assignee-object-id $identidad.principalId --assignee-principal-type ServicePrincipal --role Contributor --scope $idGrupo --output none
 }
-$sujetos = @{ 'gh-uat' = "repo:${Repository}:ref:refs/heads/uat" }
-if ($Subject) { $sujetos['gh-uat-ids'] = $Subject }
-foreach ($nombre in $sujetos.Keys) {
-    Invoke-Az identity federated-credential create -g $ResourceGroup --identity-name id-prestamos-github -n $nombre --issuer https://token.actions.githubusercontent.com --subject $sujetos[$nombre] --audiences api://AzureADTokenExchange --output none
-}
+Invoke-Az identity federated-credential create -g $ResourceGroup --identity-name id-prestamos-github -n "gh-$Environment" --issuer https://token.actions.githubusercontent.com --subject $Subject --audiences api://AzureADTokenExchange --output none
 
 $existeApp = @(Invoke-Az containerapp list -g $ResourceGroup --query "[].name" -o tsv) -contains $AppName
 if (-not $existeApp -and -not $Image) {
@@ -116,7 +129,8 @@ if (-not $existeApp) {
 }
 
 $fqdn = Invoke-Az containerapp show -g $ResourceGroup -n $AppName --query properties.configuration.ingress.fqdn -o tsv
-Invoke-Az containerapp update -g $ResourceGroup -n $AppName --set-env-vars "AllowedHosts=$fqdn" --output none
+# El nombre de Azure (lo usa la comprobación del despliegue) y el dominio propio.
+Invoke-Az containerapp update -g $ResourceGroup -n $AppName --set-env-vars "AllowedHosts=$fqdn;$Dominio" --output none
 
 Write-Host "URL: https://$fqdn"
-Write-Host "Client id de despliegue: $($identidad.clientId)"
+Write-Host "AZURE_CLIENT_ID para el ambiente '$Environment' de GitHub: $($identidad.clientId)"

@@ -1,25 +1,23 @@
-name: Deploy UAT
+name: Deploy
 
-# Publica el ambiente de pruebas: ejecuta la CI, sube la imagen a ghcr.io y actualiza la Container App.
-# Se dispara al hacer push a la rama `uat`. Ver docs/despliegue-uat.md.
+# Publica QA (rama `qa`) o producción (rama `main`): ejecuta la CI, sube la imagen a ghcr.io
+# y actualiza la Container App del ambiente. Ver docs/despliegue-uat.md.
 on:
   push:
-    branches: [uat]
+    branches: [qa, main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: deploy-uat
+  group: deploy-${{ github.ref_name }}
   cancel-in-progress: false
-
-env:
-  RESOURCE_GROUP: rg-prestamos-uat
-  APP_NAME: ca-prestamos
 
 jobs:
   ci:
+    # Un lanzamiento manual desde otra rama no publica nada.
+    if: github.ref_name == 'qa' || github.ref_name == 'main'
     uses: ./.github/workflows/ci.yml
 
   publish:
@@ -51,13 +49,20 @@ jobs:
           cache-to: type=gha,mode=max
 
   deploy:
-    name: Deploy to UAT
+    name: Deploy to ${{ github.ref_name == 'main' && 'production' || 'qa' }}
     needs: publish
     runs-on: ubuntu-latest
+    # Las variables y secretos del ambiente de GitHub tienen prioridad sobre los del repositorio.
+    environment:
+      name: ${{ github.ref_name == 'main' && 'production' || 'qa' }}
+      url: ${{ vars.APP_URL }}
     permissions:
       contents: read
       id-token: write
     env:
+      # Los recursos se fijan por rama para que QA nunca escriba en producción, ni al revés.
+      RESOURCE_GROUP: ${{ github.ref_name == 'main' && 'rg-prestamos-prod' || 'rg-prestamos-uat' }}
+      APP_NAME: ${{ github.ref_name == 'main' && 'ca-prestamos-prod' || 'ca-prestamos' }}
       GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
       IMAGE: ${{ needs.publish.outputs.image }}
       GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
@@ -67,14 +72,17 @@ jobs:
       SMTP_USER: ${{ secrets.SMTP_USER }}
       SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
     steps:
-      # Lo que Azure debe aceptar (infra/setup-uat.ps1 -Subject). Son identificadores, no un token.
+      # Lo que Azure debe aceptar en la credencial federada. Son identificadores, no un token.
       - name: Show the OIDC subject
-        run: echo "::notice title=OIDC subject::repo:${GITHUB_REPOSITORY_OWNER}@${{ github.repository_owner_id }}/${{ github.event.repository.name }}@${{ github.repository_id }}:ref:${GITHUB_REF}"
+        env:
+          TARGET: ${{ github.ref_name == 'main' && 'production' || 'qa' }}
+        run: echo "::notice title=OIDC subject::repo:${GITHUB_REPOSITORY_OWNER}@${{ github.repository_owner_id }}/${{ github.event.repository.name }}@${{ github.repository_id }}:environment:${TARGET}"
 
       - name: Log in to Azure
         uses: azure/login@a457da9ea143d694b1b9c7c869ebb04ebe844ef5 # v2.3.0
         with:
-          client-id: ${{ vars.AZURE_CLIENT_ID || '11c75d6c-d87f-4bfa-8547-92c91e9b450b' }}
+          # La identidad por defecto es la de QA; producción exige la suya en el ambiente `production`.
+          client-id: ${{ vars.AZURE_CLIENT_ID || (github.ref_name == 'qa' && '11c75d6c-d87f-4bfa-8547-92c91e9b450b' || '') }}
           tenant-id: ${{ vars.AZURE_TENANT_ID || 'c4a66c34-2bb7-451f-8be1-b2c26a430158' }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID || '7be37ef8-b0a2-4498-9f97-dae402943c21' }}
 
@@ -103,6 +111,7 @@ jobs:
       - name: Check health
         run: |
           fqdn=$(az containerapp show --resource-group "$RESOURCE_GROUP" --name "$APP_NAME" --query properties.configuration.ingress.fqdn --output tsv)
+          # Se comprueba la Container App y no el dominio propio: este puede apuntar todavía a otra página.
           for url in "https://$fqdn/health/ready" "https://$fqdn/"; do
             curl --fail --silent --show-error --output /dev/null --retry 18 --retry-delay 10 --retry-all-errors --max-time 120 "$url"
           done

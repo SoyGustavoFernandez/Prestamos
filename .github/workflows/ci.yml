@@ -2,8 +2,8 @@ name: CI
 
 on:
   push:
-    # En `uat` la ejecuta el workflow de despliegue, antes de publicar.
-    branches-ignore: [uat]
+    # En `qa` y `main` la ejecuta el workflow de despliegue, antes de publicar.
+    branches-ignore: [qa, main]
   pull_request:
   workflow_call:
 

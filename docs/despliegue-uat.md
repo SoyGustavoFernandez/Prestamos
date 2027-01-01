@@ -39,10 +39,14 @@ Suscripción **Azure for Students**, región `brazilsouth`. Todo es propio de Pr
    az identity federated-credential create --subscription 7be37ef8-b0a2-4498-9f97-dae402943c21 -g rg-prestamos-uat --identity-name id-prestamos-github -n gh-qa --issuer https://token.actions.githubusercontent.com --subject "repo:SoyGustavoFernandez@44619972/Prestamos@1507752079:environment:qa" --audiences api://AzureADTokenExchange
    ```
 
-4. Producción todavía **no tiene recursos en Azure**, y `infra/setup-uat.ps1` solo crea los de QA. Cuando existan, definir en el ambiente `production` la variable `AZURE_CLIENT_ID` de su identidad, con la credencial federada `...:environment:production`.
-5. `prestamos.kompila.pe` muestra hoy una página de «Muy pronto» desde Cloudflare: apuntarlo a la aplicación de producción al final.
+4. Producción todavía **no tiene recursos en Azure**. Se crean desde [Azure Cloud Shell](https://shell.azure.com) (PowerShell), subiendo `infra/setup-azure.ps1`, con la etiqueta de una imagen ya publicada por el workflow:
 
-No volver a ejecutar `infra/setup-uat.ps1` sobre QA sin revisar antes `AllowedHosts`: el script lo deja solo con el nombre de Azure.
+   ```powershell
+   ./setup-azure.ps1 -Environment production -Image ghcr.io/soygustavofernandez/prestamos:<sha>
+   ```
+
+5. Copiar el `AZURE_CLIENT_ID` que muestra el script en la variable del mismo nombre del ambiente `production`.
+6. `prestamos.kompila.pe` muestra hoy una página de «Muy pronto» desde Cloudflare: apuntarlo a la aplicación de producción al final, con la misma configuración que usa QA.
 
 ## Acceso con Google
 
@@ -80,7 +84,7 @@ La clave se guarda como secreto `smtp-password` de la Container App. Se usa el p
 6. Si *Log in to Azure* falla por el *subject*, copiar el que muestra el aviso "OIDC subject" del workflow y ejecutar:
 
    ```powershell
-   ./infra/setup-uat.ps1 -Subject "<subject>"
+   ./infra/setup-azure.ps1 -Environment qa -Subject "<subject>"
    ```
 
 7. Con el pipeline en verde, borrar el registro provisional:
@@ -91,7 +95,7 @@ La clave se guarda como secreto `smtp-password` de la Container App. Se usa el p
 
 ## Infraestructura
 
-`infra/setup-uat.ps1` crea los recursos. No guarda ni muestra secretos: la contraseña de SQL y la clave JWT se generan al crear la aplicación y quedan solo como secretos suyos.
+`infra/setup-azure.ps1` crea los recursos de cada ambiente. No guarda ni muestra secretos: la contraseña de SQL y la clave JWT se generan al crear la aplicación y quedan solo como secretos suyos.
 
 ## Quitar el ambiente
 
