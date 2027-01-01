@@ -213,6 +213,10 @@ Fuera de `Development` y `Testing` la API **no arranca** si detecta la clave JWT
 
 Nada de esta sección se ha probado en Azure.
 
+## Panel del dueño y planes
+
+`OWNER_EMAIL` en `.env` define la única cuenta que ve **Panel** (cuentas registradas, uso y cambio de plan). El correo debe estar verificado.
+
 ## Recuperar la contraseña
 
 Se activa al configurar un servidor de correo en `.env` (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`) y `APP_URL`, la dirección con la que se arma el enlace. Sin esto, la opción no aparece.

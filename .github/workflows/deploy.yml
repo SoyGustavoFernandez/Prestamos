@@ -71,6 +71,8 @@ jobs:
       SMTP_HOST: ${{ vars.SMTP_HOST }}
       SMTP_USER: ${{ secrets.SMTP_USER }}
       SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      # Única cuenta con acceso al panel del dueño. Secreto porque los registros son públicos.
+      OWNER_EMAIL: ${{ secrets.OWNER_EMAIL }}
     steps:
       # Lo que Azure debe aceptar en la credencial federada. Son identificadores, no un token.
       - name: Show the OIDC subject
@@ -96,6 +98,9 @@ jobs:
           ajustes=()
           if [ -n "$GOOGLE_CLIENT_ID" ]; then
             ajustes+=("Auth__Google__ClientId=$GOOGLE_CLIENT_ID")
+          fi
+          if [ -n "$OWNER_EMAIL" ]; then
+            ajustes+=("Owner__Email=$OWNER_EMAIL")
           fi
           if [ -n "$APP_URL" ] && [ -n "$SMTP_HOST" ] && [ -n "$SMTP_USER" ] && [ -n "$SMTP_PASSWORD" ]; then
             az containerapp secret set --resource-group "$RESOURCE_GROUP" --name "$APP_NAME" --secrets "smtp-password=$SMTP_PASSWORD" --output none

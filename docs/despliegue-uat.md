@@ -48,6 +48,19 @@ Suscripción **Azure for Students**, región `brazilsouth`. Todo es propio de Pr
 5. Copiar el `AZURE_CLIENT_ID` que muestra el script en la variable del mismo nombre del ambiente `production`.
 6. `prestamos.kompila.pe` muestra hoy una página de «Muy pronto» desde Cloudflare: apuntarlo a la aplicación de producción al final, con la misma configuración que usa QA.
 
+## Panel del dueño
+
+Secreto `OWNER_EMAIL` (de repositorio si es el mismo en ambos ambientes) con el correo del dueño. La cuenta debe tener el correo verificado: entrar con Google lo verifica. Los límites del plan gratuito empiezan en 999999 (sin límite) y se cambian en el panel de cada ambiente.
+
+## Antes de abrir producción
+
+- **Credenciales:** por decisión del dueño, QA y producción usan la misma cuenta y contraseña de correo (secretos de repositorio `SMTP_*`). La base, la clave JWT y el almacenamiento son propios de cada ambiente.
+- **Crédito de Azure for Students:** al agotarse, la suscripción se desactiva y ambos ambientes dejan de funcionar. Crear el aviso en el portal: Cost Management → Budgets, y revisar el saldo en https://www.microsoftazuresponsorships.com. 
+- **Términos de la suscripción:** confirmar si permite cobrar por el servicio; si no, producción necesita otra suscripción (`-Subscription` en `setup-azure.ps1`).
+- **Entornos de Container Apps:** las suscripciones de estudiante pueden limitar cuántos se crean; si el script falla al crear el de producción, revisar ese límite.
+- **Resumen diario por correo:** con 0 réplicas mínimas sale cuando la aplicación despierta. Para que llegue a las 7:00 hace falta al menos 1 réplica (tiene costo) o una llamada programada que la despierte.
+- **Legal:** revisar `/terminos` y `/privacidad`, que son borradores.
+
 ## Acceso con Google
 
 Definir en GitHub la variable de repositorio `GOOGLE_CLIENT_ID` (Settings → Secrets and variables → Actions → Variables); el despliegue la pasa a la Container App. La URL publicada debe estar en los orígenes autorizados del cliente OAuth.
