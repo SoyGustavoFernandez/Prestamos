@@ -32,7 +32,7 @@ public sealed class ApiFixture : IAsyncLifetime
 
 public sealed class ApiFactory(
     string cadenaConexion, int limiteAuth = 1000, bool semilla = false, string? storageLocal = null, string? azurite = null,
-    int limiteResumen = 1000)
+    int limiteResumen = 1000, int limiteSesion = 1000, int limiteArchivos = 1000, int limiteNegocio = 100_000)
     : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -46,6 +46,9 @@ public sealed class ApiFactory(
         builder.UseSetting("Seed:Enabled", semilla ? "true" : "false");
         builder.UseSetting("RateLimiting:AuthPorMinuto", limiteAuth.ToString(System.Globalization.CultureInfo.InvariantCulture));
         builder.UseSetting("RateLimiting:ResumenPorMinuto", limiteResumen.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        builder.UseSetting("RateLimiting:SesionPorMinuto", limiteSesion.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        builder.UseSetting("RateLimiting:ArchivosPorMinuto", limiteArchivos.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        builder.UseSetting("RateLimiting:NegocioPorMinuto", limiteNegocio.ToString(System.Globalization.CultureInfo.InvariantCulture));
         builder.UseSetting("Storage:Provider", azurite is null ? "Local" : "AzureBlob");
         builder.UseSetting("Storage:ConnectionString", azurite ?? string.Empty);
         builder.UseSetting("Storage:Container", "prestamos-pruebas");

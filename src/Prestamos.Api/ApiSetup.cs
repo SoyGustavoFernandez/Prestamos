@@ -21,6 +21,8 @@ public static class ApiSetup
 {
     public const string RateLimitAuth = "auth";
     public const string RateLimitResumen = "resumen";
+    public const string RateLimitSesion = "sesion";
+    public const string RateLimitArchivos = "archivos";
 
     public static void AddApi(this WebApplicationBuilder builder)
     {
@@ -99,9 +101,10 @@ public static class ApiSetup
         }
 
         app.UseRouting();
-        app.UseRateLimiter();
         app.UseAuthentication();
         app.UseMiddleware<TenantMiddleware>();
+        // Después de la autenticación: los límites por negocio necesitan el tenant del token.
+        app.UseRateLimiter();
         app.UseAuthorization();
         app.UseMiddleware<PermisosCobradorMiddleware>();
 
@@ -166,14 +169,25 @@ public static class ApiSetup
 
             options.AddPolicy(RateLimitAuth, http => Ventana(http, "RateLimiting:AuthPorMinuto", 10));
             options.AddPolicy(RateLimitResumen, http => Ventana(http, "RateLimiting:ResumenPorMinuto", 30));
+            options.AddPolicy(RateLimitSesion, http => Ventana(http, "RateLimiting:SesionPorMinuto", 120));
+            options.AddPolicy(RateLimitArchivos, http => Ventana(http, "RateLimiting:ArchivosPorMinuto", 20, Negocio(http)));
+
+            // Se suma a las políticas de cada ruta. Lo anónimo ya se limita por IP donde hace falta.
+            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(http => Negocio(http) is { } negocio
+                ? Ventana(http, "RateLimiting:NegocioPorMinuto", 600, negocio)
+                : RateLimitPartition.GetNoLimiter(string.Empty));
         });
     }
 
-    private static RateLimitPartition<string> Ventana(HttpContext http, string clave, int porDefecto)
+    private static string? Negocio(HttpContext http) =>
+        http.User.Identity?.IsAuthenticated == true ? http.User.FindFirst(Claims.TenantId)?.Value : null;
+
+    /// <summary>Ventana de un minuto por negocio o, sin él, por IP.</summary>
+    private static RateLimitPartition<string> Ventana(HttpContext http, string clave, int porDefecto, string? negocio = null)
     {
         var limite = http.RequestServices.GetRequiredService<IConfiguration>().GetValue(clave, porDefecto);
-        var ip = http.Connection.RemoteIpAddress ?? IPAddress.None;
-        return RateLimitPartition.GetFixedWindowLimiter(ip.ToString(), _ => new FixedWindowRateLimiterOptions
+        var particion = negocio ?? (http.Connection.RemoteIpAddress ?? IPAddress.None).ToString();
+        return RateLimitPartition.GetFixedWindowLimiter(particion, _ => new FixedWindowRateLimiterOptions
         {
             PermitLimit = limite,
             Window = TimeSpan.FromMinutes(1),

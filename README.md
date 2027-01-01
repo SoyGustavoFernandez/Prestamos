@@ -195,7 +195,8 @@ Recomendadas u opcionales:
 | `AllowedHosts` | `*`; restrínjalo a su dominio |
 | `Https__Redirect` | `false`; `true` si el proxy no redirige a HTTPS |
 | `Storage__Container` | `prestamos` (se crea privado) |
-| `RateLimiting__AuthPorMinuto` / `RateLimiting__ResumenPorMinuto` | 10 / 30 por IP |
+| `RateLimiting__AuthPorMinuto` / `RateLimiting__ResumenPorMinuto` / `RateLimiting__SesionPorMinuto` | 10 / 30 / 120 por IP |
+| `RateLimiting__NegocioPorMinuto` / `RateLimiting__ArchivosPorMinuto` | 600 / 20 por negocio |
 | `Jwt__Issuer`, `Jwt__Audience`, `Jwt__AccessTokenMinutos`, `Jwt__RefreshTokenDias` | `prestamos`, `prestamos-web`, 15, 14 |
 
 Fuera de `Development` y `Testing` la API **no arranca** si detecta la clave JWT de desarrollo, la contraseña SQL de desarrollo, el almacenamiento del emulador, `Seed__Enabled=true` o `Auth__RefreshCookieSecure=false`. Deje `Database__MigrateOnStartup` en `false`.
