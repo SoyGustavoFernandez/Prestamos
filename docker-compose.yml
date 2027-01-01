@@ -51,6 +51,10 @@ services:
       Database__MigrateOnStartup: "true"
       Seed__Enabled: "true"
       RateLimiting__AuthPorMinuto: ${AUTH_RATE_LIMIT:-60}
+      # Las pruebas E2E comparten una IP y un negocio.
+      RateLimiting__SesionPorMinuto: "5000"
+      RateLimiting__ArchivosPorMinuto: "1000"
+      RateLimiting__NegocioPorMinuto: "20000"
       Storage__Provider: AzureBlob
       # Cuenta y clave públicas del emulador Azurite (documentadas por Microsoft).
       Storage__ConnectionString: "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;"

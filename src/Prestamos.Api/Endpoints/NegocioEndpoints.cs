@@ -146,7 +146,8 @@ internal sealed class PrestamosEndpoints : IEndpointModule
 
         // Contrato
         g.MapPost("/{id:guid}/contrato/generar", async (Guid id, ISender s, CancellationToken ct) =>
-            Results.Ok(await s.Send(new GenerarContratoCommand(id), ct))).Produces<ContratoDto>();
+            Results.Ok(await s.Send(new GenerarContratoCommand(id), ct))).Produces<ContratoDto>()
+            .RequireRateLimiting(ApiSetup.RateLimitArchivos);
         g.MapGet("/{id:guid}/contrato/pdf", async (Guid id, ISender s, CancellationToken ct) =>
             Archivo(await s.Send(new DescargarContratoQuery(id, false), ct)));
         g.MapGet("/{id:guid}/contrato/firmado", async (Guid id, ISender s, CancellationToken ct) =>
@@ -218,7 +219,8 @@ internal sealed class ContratosEndpoints : IEndpointModule
         g.MapPost("/restaurar", async (ISender s, CancellationToken ct) =>
             Results.Ok(await s.Send(new RestaurarPlantillaContratoCommand(), ct))).Produces<PlantillaContratoDto>();
         g.MapPost("/vista-previa", async (ContenidoBody b, ISender s, CancellationToken ct) =>
-            Results.File(await s.Send(new VistaPreviaPlantillaContratoQuery(b.Contenido), ct), "application/pdf", "vista-previa-contrato.pdf"));
+            Results.File(await s.Send(new VistaPreviaPlantillaContratoQuery(b.Contenido), ct), "application/pdf", "vista-previa-contrato.pdf"))
+            .RequireRateLimiting(ApiSetup.RateLimitArchivos);
     }
 
     private sealed record ContenidoBody(string Contenido);

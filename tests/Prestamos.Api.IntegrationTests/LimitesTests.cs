@@ -48,4 +48,39 @@ public class LimitesTests(ApiFixture fixture)
         (await externo.GetAsync("/api/v1/resumen-diario")).StatusCode.Should().Be(HttpStatusCode.OK);
         (await externo.GetAsync("/api/v1/resumen-diario")).StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
     }
+
+    [Fact]
+    public async Task Cada_negocio_tiene_su_propio_limite_de_peticiones()
+    {
+        await using var factory = new ApiFactory(fixture.CadenaConexion("PrestamosLimiteNegocio"), limiteNegocio: 2);
+        var uno = await Sesion.NuevaAsync(factory);
+        var otro = await Sesion.NuevaAsync(factory, "Otro negocio");
+
+        (await uno.Http.GetAsync("/api/v1/plan")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await uno.Http.GetAsync("/api/v1/planes")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await uno.Http.GetAsync("/api/v1/plan")).StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+
+        (await otro.Http.GetAsync("/api/v1/plan")).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Generar_archivos_tiene_un_limite_menor_que_no_bloquea_lo_demas()
+    {
+        await using var factory = new ApiFactory(fixture.CadenaConexion("PrestamosLimiteArchivos"), limiteArchivos: 1);
+        var sesion = await Sesion.NuevaAsync(factory);
+
+        (await sesion.Http.PostAsync("/api/v1/reportes/excel", null)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await sesion.Http.PostAsync("/api/v1/reportes/excel", null)).StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+        (await sesion.Http.GetAsync("/api/v1/plan")).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Renovar_la_sesion_tiene_limite_por_IP()
+    {
+        await using var factory = new ApiFactory(fixture.CadenaConexion("PrestamosLimiteSesion"), limiteSesion: 1);
+        var cliente = factory.CreateClient();
+
+        (await cliente.PostAsync("/api/v1/auth/refresh", null)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await cliente.PostAsync("/api/v1/auth/refresh", null)).StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+    }
 }

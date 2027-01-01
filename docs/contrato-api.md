@@ -103,7 +103,7 @@ El refresh token viaja en la cookie `prestamos_refresh` (HttpOnly, SameSite=Stri
 
 **Google.** Solo se toman `sub`, correo y nombre; el correo debe estar verificado. Si el correo ya tiene una cuenta con contraseña y Google administra ese correo (Gmail o Workspace), se vincula y se retiran la contraseña, las sesiones y los tokens de API anteriores. `/auth/registro` y `/auth/login` no existen si `Auth:PasswordEnabled=false`.
 
-Bloqueo: 5 intentos fallidos → 15 minutos. Rate limit de registro y login: 10 peticiones/minuto por IP (configurable).
+Bloqueo: 5 intentos fallidos → 15 minutos. Rate limit de registro y login: 10 peticiones/minuto por IP (configurable); `refresh` y `logout`: 120. Con sesión iniciada: 600 peticiones/minuto por negocio y, dentro de ellas, 20 para generar contratos, vistas previas y Excel. Al superarlos, `429`.
 
 `GET /health` (vivo) y `GET /health/ready` (incluye base de datos): anónimos, texto `Healthy`/`Unhealthy`, `200`/`503`. OpenAPI: `GET /openapi/v1.json` solo en desarrollo.
 

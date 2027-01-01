@@ -27,7 +27,7 @@
 | ID | Hallazgo | Justificación y pendiente |
 |---|---|---|
 | S-09 | El registro revela si un correo existe (`409 email_en_uso`) | Lo exige el contrato y evitarlo requiere verificar el correo (fuera del MVP). Limitado por IP |
-| S-10 | Sin límite de peticiones en `refresh`, `logout` ni en los endpoints autenticados (generar PDF incluido) | El token de refresco es de 256 bits. Añadir límites por tenant antes de abrir el servicio al público |
+| S-10 | Sin límite de peticiones en `refresh`, `logout` ni en los endpoints autenticados (generar PDF incluido) | Cerrado el 01/01/2027: 120 por minuto por IP en `refresh` y `logout`; 600 por negocio con sesión y 20 al generar archivos. Pruebas en `LimitesTests` |
 | S-11 | El bloqueo por cuenta permite a un tercero bloquear a un usuario 15 minutos | Contrapartida conocida del bloqueo; limitado por IP |
 | S-12 | El access token sigue valiendo hasta 15 minutos tras cerrar sesión o suspender el tenant | Vida corta y solo en memoria (ADR 0003) |
 | S-13 | Los tokens de API no caducan | Solo lectura, sin DNI ni teléfono, revocables y guardados como hash |

@@ -51,7 +51,8 @@ internal sealed class AuthEndpoints(IConfiguration configuration) : IEndpointMod
         auth.MapPost("/refresh", async (ISender sender, HttpContext http, CancellationToken ct) =>
                 Results.Ok(Responder(http, await sender.Send(new RefrescarCommand(http.Request.Cookies[Cookie]), ct))))
             .Produces<AuthResponse>()
-            .AllowAnonymous();
+            .AllowAnonymous()
+            .RequireRateLimiting(ApiSetup.RateLimitSesion);
 
         auth.MapPost("/logout", async (ISender sender, HttpContext http, CancellationToken ct) =>
             {
@@ -59,7 +60,8 @@ internal sealed class AuthEndpoints(IConfiguration configuration) : IEndpointMod
                 http.Response.Cookies.Delete(Cookie, OpcionesCookie(null));
                 return Results.NoContent();
             })
-            .AllowAnonymous();
+            .AllowAnonymous()
+            .RequireRateLimiting(ApiSetup.RateLimitSesion);
 
         auth.MapGet("/yo", async (ClaimsPrincipal user, ISender sender, CancellationToken ct) =>
                 Results.Ok(await sender.Send(

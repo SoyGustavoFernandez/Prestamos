@@ -15,7 +15,8 @@ internal sealed class FuncionesEndpoints : IEndpointModule
         reportes.MapGet("/anual", async (int? anio, ISender s, CancellationToken ct) => Results.Ok(await s.Send(new ReporteAnualQuery(anio), ct)));
         reportes.MapPost("/excel", async (int? anio, ISender s, CancellationToken ct) => Results.File(
             await s.Send(new ExportarExcelCommand(anio), ct),
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "prestamos.xlsx"));
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "prestamos.xlsx"))
+            .RequireRateLimiting(ApiSetup.RateLimitArchivos);
 
         api.MapGet("/resumen-correo", async (ISender s, CancellationToken ct) => Results.Ok(await s.Send(new ResumenCorreoQuery(), ct)))
             .WithTags("Resumen por correo");
