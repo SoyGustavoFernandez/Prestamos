@@ -14,6 +14,8 @@ internal sealed class PlanEndpoints : IEndpointModule
     {
         api.MapGet("/plan", async (ISender s, CancellationToken ct) => Results.Ok(await s.Send(new MiPlanQuery(), ct)))
             .WithTags("Plan").Produces<MiPlanDto>();
+        api.MapGet("/planes", async (ISender s, CancellationToken ct) => Results.Ok(await s.Send(new PlanesQuery(), ct)))
+            .WithTags("Plan").Produces<PlanesDto>();
 
         var dueno = api.MapGroup("/dueno").WithTags("Dueño");
         // Para cualquier otra cuenta estas rutas no existen.
@@ -30,6 +32,16 @@ internal sealed class PlanEndpoints : IEndpointModule
         dueno.MapPut("/cuentas/{id:guid}/plan", async (Guid id, PlanBody b, ISender s, CancellationToken ct) =>
         {
             await s.Send(new CambiarPlanCommand(id, b.Plan, b.Hasta), ct);
+            return Results.NoContent();
+        });
+        dueno.MapPut("/precios", async (PreciosDto precios, ISender s, CancellationToken ct) =>
+        {
+            await s.Send(new CambiarPreciosCommand(precios), ct);
+            return Results.NoContent();
+        });
+        dueno.MapPut("/qr", async (CambiarQrCommand command, ISender s, CancellationToken ct) =>
+        {
+            await s.Send(command, ct);
             return Results.NoContent();
         });
         dueno.MapPut("/limites", async (LimitesDto limites, ISender s, CancellationToken ct) =>

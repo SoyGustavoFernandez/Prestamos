@@ -32,14 +32,19 @@ export function telefonoValido(c: AbstractControl) {
 const campo = (max: number, ...extra: ValidatorFn[]) =>
   new FormControl('', { nonNullable: true, validators: [Validators.maxLength(max), ...extra] });
 
+import { AvisoLimite } from '../../shared/aviso-limite';
+
 @Component({
   selector: 'app-cliente-form',
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatInputModule, Aviso, EstadoCarga],
+  imports: [AvisoLimite, ReactiveFormsModule, RouterLink, MatButtonModule, MatInputModule, Aviso, EstadoCarga],
   template: `
     <div class="pagina estrecha">
       <h1>{{ id() ? 'Editar cliente' : 'Nuevo cliente' }}</h1>
       <app-estado-carga [cargando]="cliente.cargando()" [error]="cliente.error()" (reintentar)="cliente.recargar()" />
-      @if (!id() || cliente.datos()) {
+      @if (!id()) {
+        <app-aviso-limite recurso="clientes" (agotado)="sinCupo.set($event)" />
+      }
+      @if ((!id() && !sinCupo()) || cliente.datos()) {
         <app-aviso [mensajes]="mensajes()" />
         <form class="formulario" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
           <mat-form-field>
@@ -93,6 +98,7 @@ export class ClienteForm implements OnInit {
   readonly id = input<string>();
   /** `prestamo`: al guardar se continúa creando un préstamo. */
   readonly volver = input<string>();
+  protected readonly sinCupo = signal(false);
   protected readonly error = mensajeError;
   protected readonly guardando = signal(false);
   protected readonly mensajes = signal<string[]>([]);

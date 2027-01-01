@@ -13,6 +13,7 @@ import { MAT_FORM_FIELD_DEFAULT_OPTIONS } from '@angular/material/form-field';
 
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth.interceptor';
+import { limiteInterceptor } from './core/planes/limite.interceptor';
 import { proveedoresDeFecha } from './shared/fecha-adapter';
 
 registerLocaleData(localeEsPe);
@@ -25,7 +26,7 @@ export const appConfig: ApplicationConfig = {
       withComponentInputBinding(),
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled' }),
     ),
-    provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([authInterceptor, limiteInterceptor])),
     { provide: LOCALE_ID, useValue: 'es-PE' },
     proveedoresDeFecha,
     { provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { appearance: 'outline' } },

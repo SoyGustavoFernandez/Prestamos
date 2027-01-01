@@ -376,11 +376,13 @@ Se exige a las cuentas nuevas con contraseña cuando el ambiente puede enviar co
 
 - `GET /plan` → `{ plan: "Gratis"|"Pago", hasta: date?, limites, uso }`.
 - Crear préstamo, generar el primer contrato de un préstamo y exportar responden `409 plan_limite` al llegar al tope del plan gratuito. Pagos y consultas nunca se limitan.
-- Solo el dueño (`Owner:Email` verificado; para el resto `404`): `GET /dueno/panel`, `PUT /dueno/cuentas/{id}/plan` `{ plan, hasta? }`, `PUT /dueno/limites` `{ prestamosActivos, contratos, exportacionesMes, diasResumen, cobradores }` (0–999999).
+- Solo el dueño (`Owner:Email` verificado; para el resto `404`): `GET /dueno/panel`, `PUT /dueno/cuentas/{id}/plan` `{ plan, hasta? }`, `PUT /dueno/limites` `{ prestamosActivos, contratos, exportacionesMes, diasResumen, cobradores, clientes }` (0–999999). El tope de clientes cuenta los activos y se aplica al crear o reactivar.
 - La sesión incluye `usuario.esDueno`.
 ### Reportes, resumen por correo y cobradores
 
-- `GET /reportes/mensual` → 12 meses `{ anio, mes, prestado, cobrado, interesCobrado }`. `POST /reportes/excel` → `.xlsx` (cuenta como exportación).
+- `GET /reportes/anual?anio=` → `{ anio, anios, meses: [{ anio, mes, prestado, cobrado, interesCobrado }] }` (sin `anio`, el actual). `POST /reportes/excel?anio=` → `.xlsx` de ese año (cuenta como exportación).
+- `GET /planes` → `{ precios: { precioMensual, precioAnual, yape, whatsapp }, limites }`. Solo el dueño: `PUT /dueno/precios` y `PUT /dueno/qr` `{ imagen: base64 | null }` (PNG o JPG, 500 KB). `GET /planes` incluye `qr` como `data:` o null.
+- Al activar un plan de pago y 3 días antes de que venza se envía un correo al propietario del negocio.
 - `GET /resumen-correo` → `{ activo, disponible, diasRestantes }`; `PUT /resumen-correo` `{ activo }`. Se envía desde las 7:00 de la zona del negocio a los propietarios con correo verificado, si hay vencidas o cobros del día.
 - `GET|POST /cobradores` `{ nombre, correo }`, `PUT /cobradores/{id}` `{ activo }`, `GET|PUT /clientes/{id}/cobrador` `{ cobradorId }`. Crear exige correo configurado: el cobrador pone su contraseña con el enlace.
 - Rol `Cobrador`: solo ve sus clientes; puede consultar, registrar pagos y abrir recordatorios. Lo demás responde `403`.

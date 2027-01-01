@@ -1,6 +1,7 @@
 using FluentValidation;
 using Prestamos.Application.Abstractions;
 using Prestamos.Application.Common;
+using Prestamos.Application.Cuenta;
 using Prestamos.Application.Dtos;
 using Prestamos.Application.Mediator;
 using Prestamos.Application.Prestamos;
@@ -72,11 +73,13 @@ internal sealed class BuscarClientesHandler(ContextoNegocio contexto, IConsultas
 
 internal sealed class CrearClienteHandler(
     IClientesRepositorio clientes,
+    IControlPlan plan,
     IAuditoria auditoria,
     IUnidadDeTrabajo uow) : IRequestHandler<CrearClienteCommand, ClienteDto>
 {
     public async Task<ClienteDto> Handle(CrearClienteCommand request, CancellationToken ct)
     {
+        await plan.ExigirAsync(RecursoPlan.Cliente, ct);
         var cliente = new Cliente(request.Datos.ADatos());
         await ExigirDniLibre(clientes, cliente.Dni, null, ct);
         clientes.Agregar(cliente);
@@ -147,7 +150,8 @@ internal sealed class ActualizarClienteHandler(IClientesRepositorio clientes, IA
     }
 }
 
-internal sealed class CambiarEstadoClienteHandler(IClientesRepositorio clientes, IAuditoria auditoria, IUnidadDeTrabajo uow)
+internal sealed class CambiarEstadoClienteHandler(
+    IClientesRepositorio clientes, IControlPlan plan, IAuditoria auditoria, IUnidadDeTrabajo uow)
     : IRequestHandler<CambiarEstadoClienteCommand, ClienteDto>
 {
     public async Task<ClienteDto> Handle(CambiarEstadoClienteCommand request, CancellationToken ct)
@@ -155,6 +159,11 @@ internal sealed class CambiarEstadoClienteHandler(IClientesRepositorio clientes,
         var cliente = await clientes.ObtenerAsync(request.Id, ct) ?? throw ApplicationError.NoEncontrado();
         if (request.Activo)
         {
+            if (!cliente.Activo)
+            {
+                await plan.ExigirAsync(RecursoPlan.Cliente, ct);
+            }
+
             cliente.Activar();
         }
         else

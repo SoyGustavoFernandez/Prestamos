@@ -12,9 +12,9 @@ internal sealed class FuncionesEndpoints : IEndpointModule
     public void Map(IEndpointRouteBuilder api)
     {
         var reportes = api.MapGroup("/reportes").WithTags("Reportes");
-        reportes.MapGet("/mensual", async (ISender s, CancellationToken ct) => Results.Ok(await s.Send(new ReporteMensualQuery(), ct)));
-        reportes.MapPost("/excel", async (ISender s, CancellationToken ct) => Results.File(
-            await s.Send(new ExportarExcelCommand(), ct),
+        reportes.MapGet("/anual", async (int? anio, ISender s, CancellationToken ct) => Results.Ok(await s.Send(new ReporteAnualQuery(anio), ct)));
+        reportes.MapPost("/excel", async (int? anio, ISender s, CancellationToken ct) => Results.File(
+            await s.Send(new ExportarExcelCommand(anio), ct),
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "prestamos.xlsx"));
 
         api.MapGet("/resumen-correo", async (ISender s, CancellationToken ct) => Results.Ok(await s.Send(new ResumenCorreoQuery(), ct)))

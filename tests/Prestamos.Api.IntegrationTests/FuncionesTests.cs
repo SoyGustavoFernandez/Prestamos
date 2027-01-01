@@ -88,7 +88,7 @@ public class FuncionesTests(ApiFixture fixture)
         (await cobrador.GetStringAsync("/api/v1/prestamos")).Should().NotContain("Reservado");
         (await cobrador.GetAsync($"/api/v1/prestamos/{ajeno.Prestamo}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await cobrador.GetAsync($"/api/v1/clientes/{ajeno.Cliente}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
-        foreach (var ruta in new[] { "/api/v1/cuenta/exportar", "/api/v1/cobradores", "/api/v1/reportes/mensual", "/api/v1/dueno/panel" })
+        foreach (var ruta in new[] { "/api/v1/cuenta/exportar", "/api/v1/cobradores", "/api/v1/reportes/anual", "/api/v1/dueno/panel" })
         {
             (await cobrador.GetAsync(ruta)).StatusCode.Should().Be(HttpStatusCode.Forbidden, ruta);
         }
@@ -108,7 +108,11 @@ public class FuncionesTests(ApiFixture fixture)
         var excel = await dueno.PostAsync("/api/v1/reportes/excel", null);
         excel.StatusCode.Should().Be(HttpStatusCode.OK);
         (await excel.Content.ReadAsByteArrayAsync()).Take(2).Should().Equal((byte)'P', (byte)'K');
-        var reporte = await dueno.GetFromJsonAsync<JsonElement>("/api/v1/reportes/mensual");
-        reporte[0].GetProperty("cobrado").GetDecimal().Should().Be(100);
+        var reporte = await dueno.GetFromJsonAsync<JsonElement>("/api/v1/reportes/anual");
+        var anio = reporte.GetProperty("anio").GetInt32();
+        reporte.GetProperty("meses").EnumerateArray().Sum(m => m.GetProperty("cobrado").GetDecimal()).Should().Be(100);
+        // Un año anterior a todo movimiento no existe: se muestra el primero con datos.
+        var antiguo = await dueno.GetFromJsonAsync<JsonElement>("/api/v1/reportes/anual?anio=1999");
+        antiguo.GetProperty("anio").GetInt32().Should().BeInRange(anio - 1, anio);
     }
 }

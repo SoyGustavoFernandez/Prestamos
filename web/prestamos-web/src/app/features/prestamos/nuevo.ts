@@ -19,14 +19,17 @@ import { aCondiciones, crearFormCondiciones, enlazarCondiciones } from './condic
 import { CondicionesCampos } from './condiciones-campos';
 import { CronogramaVista } from './cronograma';
 
+import { AvisoLimite } from '../../shared/aviso-limite';
+
 @Component({
   selector: 'app-prestamo-nuevo',
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatIconModule, MatInputModule, Aviso, EstadoCarga, CondicionesCampos, CronogramaVista],
+  imports: [AvisoLimite, ReactiveFormsModule, RouterLink, MatButtonModule, MatIconModule, MatInputModule, Aviso, EstadoCarga, CondicionesCampos, CronogramaVista],
   template: `
     <div class="pagina">
       <h1>Nuevo préstamo</h1>
       <app-estado-carga [cargando]="config.cargando()" [error]="config.error()" (reintentar)="config.recargar()" />
-      @if (config.datos(); as cfg) {
+      <app-aviso-limite recurso="prestamosActivos" (agotado)="sinCupo.set($event)" />
+      @if (!sinCupo() && config.datos(); as cfg) {
         <section class="tarjeta">
           <h2>Cliente</h2>
           @if (cliente(); as c) {
@@ -98,6 +101,7 @@ export class PrestamoNuevo implements OnInit {
   protected readonly resultados = signal<ClienteResumen[] | null>(null);
   protected readonly previa = signal<CronogramaPreview | null>(null);
   protected readonly masClientes = signal(0);
+  protected readonly sinCupo = signal(false);
   private readonly injector = inject(Injector);
   private readonly vista = viewChild(CronogramaVista, { read: ElementRef });
   protected readonly ocupado = signal(false);

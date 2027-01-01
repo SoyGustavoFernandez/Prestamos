@@ -9,31 +9,40 @@ namespace Prestamos.Infrastructure.Persistence;
 internal sealed class ServicioReportes(
     PrestamosDbContext db, IControlPlan plan, Application.Abstractions.IAuditoria auditoria) : IServicioReportes
 {
-    public async Task<IReadOnlyList<MesReporteDto>> MensualAsync(DateOnly hoy, CancellationToken ct)
+    public async Task<ReporteAnualDto> AnualAsync(int? anio, DateOnly hoy, CancellationToken ct)
     {
-        var desde = new DateOnly(hoy.Year, hoy.Month, 1).AddMonths(-11);
+        var primerPrestamo = await db.Prestamos.MinAsync(x => (DateOnly?)x.FechaEntrega, ct);
+        var primerPago = await db.Pagos.MinAsync(x => (DateOnly?)x.FechaPago, ct);
+        var desdeAnio = new[] { primerPrestamo?.Year, primerPago?.Year, hoy.Year }.Min()!.Value;
+        var elegido = Math.Clamp(anio ?? hoy.Year, desdeAnio, hoy.Year);
+        var (desde, hasta) = (new DateOnly(elegido, 1, 1), new DateOnly(elegido, 12, 31));
+
         var prestado = await db.Prestamos.AsNoTracking()
-            .Where(x => x.FechaEntrega >= desde && x.Estado != EstadoPrestamo.Anulado)
+            .Where(x => x.FechaEntrega >= desde && x.FechaEntrega <= hasta && x.Estado != EstadoPrestamo.Anulado)
             .Select(x => new { x.FechaEntrega, x.Capital }).ToListAsync(ct);
         var pagos = await db.Pagos.AsNoTracking()
-            .Where(x => !x.Anulado && x.FechaPago >= desde && x.Tipo != TipoPago.LiquidacionRenovacion)
+            .Where(x => !x.Anulado && x.FechaPago >= desde && x.FechaPago <= hasta && x.Tipo != TipoPago.LiquidacionRenovacion)
             .Select(x => new { x.FechaPago, x.Monto, Interes = x.Aplicaciones.Sum(a => a.MontoInteres) }).ToListAsync(ct);
 
-        return [.. Enumerable.Range(0, 12).Select(i => desde.AddMonths(11 - i)).Select(m => new MesReporteDto(
-            m.Year, m.Month,
-            prestado.Where(x => x.FechaEntrega.Year == m.Year && x.FechaEntrega.Month == m.Month).Sum(x => x.Capital),
-            pagos.Where(x => x.FechaPago.Year == m.Year && x.FechaPago.Month == m.Month).Sum(x => x.Monto),
-            pagos.Where(x => x.FechaPago.Year == m.Year && x.FechaPago.Month == m.Month).Sum(x => x.Interes)))];
+        var meses = Enumerable.Range(1, elegido == hoy.Year ? hoy.Month : 12).Select(m => new MesReporteDto(
+            elegido, m,
+            prestado.Where(x => x.FechaEntrega.Month == m).Sum(x => x.Capital),
+            pagos.Where(x => x.FechaPago.Month == m).Sum(x => x.Monto),
+            pagos.Where(x => x.FechaPago.Month == m).Sum(x => x.Interes)));
+        return new ReporteAnualDto(
+            elegido, [.. Enumerable.Range(desdeAnio, hoy.Year - desdeAnio + 1).Reverse()], [.. meses]);
     }
 
-    public async Task<byte[]> ExcelAsync(DateOnly hoy, CancellationToken ct)
+    public async Task<byte[]> ExcelAsync(int? anio, DateOnly hoy, CancellationToken ct)
     {
         await plan.ExigirAsync(RecursoPlan.Exportacion, ct);
         using var libro = new XLWorkbook();
 
-        var mensual = await MensualAsync(hoy, ct);
-        Hoja(libro, "Resumen mensual", ["Mes", "Prestado", "Cobrado", "Interés cobrado"],
-            mensual.Select(m => new XLCellValue[] { $"{m.Mes:00}/{m.Anio}", m.Prestado, m.Cobrado, m.InteresCobrado }));
+        var reporte = await AnualAsync(anio, hoy, ct);
+        var (desde, hasta) = (new DateOnly(reporte.Anio, 1, 1), new DateOnly(reporte.Anio, 12, 31));
+        Hoja(libro, $"Resumen {reporte.Anio}", ["Mes", "Prestado", "Cobrado", "Interés cobrado"],
+            reporte.Meses.Select(m => new XLCellValue[] { $"{m.Mes:00}/{m.Anio}", m.Prestado, m.Cobrado, m.InteresCobrado })
+                .Append(["Total", reporte.Meses.Sum(m => m.Prestado), reporte.Meses.Sum(m => m.Cobrado), reporte.Meses.Sum(m => m.InteresCobrado)]));
 
         var clientes = await db.Clientes.AsNoTracking().ToListAsync(ct);
         var nombres = clientes.ToDictionary(x => x.Id, x => $"{x.Nombres} {x.Apellidos}");
@@ -43,13 +52,14 @@ internal sealed class ServicioReportes(
         var prestamos = await db.Prestamos.AsNoTracking().OrderBy(x => x.FechaEntrega).ToListAsync(ct);
         var codigos = prestamos.ToDictionary(x => x.Id, x => x.Codigo);
         Hoja(libro, "Préstamos", ["Código", "Cliente", "Entrega", "Capital", "Modalidad", "Estado"],
-            prestamos.Select(p => new XLCellValue[]
+            prestamos.Where(p => p.FechaEntrega >= desde && p.FechaEntrega <= hasta).Select(p => new XLCellValue[]
             {
                 p.Codigo, nombres.GetValueOrDefault(p.ClienteId, string.Empty), p.FechaEntrega.ToDateTime(TimeOnly.MinValue),
                 p.Capital, p.Modalidad.ToString(), p.Estado.ToString(),
             }));
 
-        var pagos = await db.Pagos.AsNoTracking().OrderBy(x => x.FechaPago).ToListAsync(ct);
+        var pagos = await db.Pagos.AsNoTracking().Where(x => x.FechaPago >= desde && x.FechaPago <= hasta)
+            .OrderBy(x => x.FechaPago).ToListAsync(ct);
         Hoja(libro, "Pagos", ["Préstamo", "Fecha", "Monto", "Medio", "Anulado"],
             pagos.Select(p => new XLCellValue[]
             {

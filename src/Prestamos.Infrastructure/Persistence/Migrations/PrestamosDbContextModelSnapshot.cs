@@ -721,6 +721,9 @@ namespace Prestamos.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("Clientes")
+                        .HasColumnType("int");
+
                     b.Property<int>("Cobradores")
                         .HasColumnType("int");
 
@@ -733,8 +736,36 @@ namespace Prestamos.Infrastructure.Persistence.Migrations
                     b.Property<int>("ExportacionesMes")
                         .HasColumnType("int");
 
+                    b.Property<decimal>("PrecioAnual")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("PrecioMensual")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<int>("PrestamosActivos")
                         .HasColumnType("int");
+
+                    b.Property<byte[]>("Qr")
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("QrTipo")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("Whatsapp")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(15)");
+
+                    b.Property<string>("Yape")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(15)");
 
                     b.HasKey("Id");
 
@@ -827,6 +858,9 @@ namespace Prestamos.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly?>("AvisoVencimiento")
+                        .HasColumnType("date");
 
                     b.Property<DateTimeOffset>("CreadoEn")
                         .HasColumnType("datetimeoffset");

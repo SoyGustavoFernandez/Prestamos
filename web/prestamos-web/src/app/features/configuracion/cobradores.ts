@@ -15,9 +15,11 @@ interface Cobrador {
   clientes: number;
 }
 
+import { AvisoLimite } from '../../shared/aviso-limite';
+
 @Component({
   selector: 'app-cobradores',
-  imports: [ReactiveFormsModule, MatButtonModule, MatInputModule],
+  imports: [AvisoLimite, ReactiveFormsModule, MatButtonModule, MatInputModule],
   template: `
     <section class="tarjeta">
       <h2>Cobradores</h2>
@@ -28,6 +30,8 @@ interface Cobrador {
           <button mat-stroked-button type="button" (click)="cambiar(c)">{{ c.activo ? 'Quitar acceso' : 'Devolver acceso' }}</button>
         </div>
       }
+      <app-aviso-limite recurso="cobradores" (agotado)="sinCupo.set($event)" />
+      @if (!sinCupo()) {
       <form class="formulario" [formGroup]="form" #f="ngForm" (ngSubmit)="agregar(f)" novalidate>
         <mat-form-field>
           <mat-label>Nombre</mat-label>
@@ -39,6 +43,7 @@ interface Cobrador {
         </mat-form-field>
         <div class="completo"><button mat-stroked-button type="submit" data-testid="cobrador-agregar">Agregar cobrador</button></div>
       </form>
+      }
     </section>
   `,
 })
@@ -46,6 +51,7 @@ export class Cobradores {
   private readonly http = inject(HttpClient);
   private readonly notificar = inject(Notificar);
   protected readonly lista = signal<Cobrador[]>([]);
+  protected readonly sinCupo = signal(false);
   protected readonly form = new FormGroup({
     nombre: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(2)] }),
     correo: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),

@@ -1,3 +1,4 @@
+using Prestamos.Application.Common;
 using Prestamos.Application.Mediator;
 using Prestamos.Domain.Tenants;
 
@@ -9,6 +10,7 @@ public enum RecursoPlan
     Contrato,
     Exportacion,
     Cobrador,
+    Cliente,
 }
 
 /// <summary>Topes del plan. Solo limitan lo nuevo: consultar, cobrar y descargar siempre se puede.</summary>
@@ -20,9 +22,9 @@ public interface IControlPlan
     Task<MiPlanDto> MiPlanAsync(CancellationToken ct);
 }
 
-public sealed record LimitesDto(int PrestamosActivos, int Contratos, int ExportacionesMes, int DiasResumen, int Cobradores);
+public sealed record LimitesDto(int PrestamosActivos, int Contratos, int ExportacionesMes, int DiasResumen, int Cobradores, int Clientes = LimitesPlan.SinLimite);
 
-public sealed record UsoDto(int PrestamosActivos, int Contratos, int ExportacionesMes, int Cobradores);
+public sealed record UsoDto(int PrestamosActivos, int Contratos, int ExportacionesMes, int Cobradores, int Clientes);
 
 public sealed record MiPlanDto(TipoPlan Plan, DateOnly? Hasta, LimitesDto Limites, UsoDto Uso);
 
@@ -34,7 +36,20 @@ public sealed record CuentaResumenDto(
     Guid Id, string Negocio, string Propietario, string Correo, DateTimeOffset CreadoEn, DateTimeOffset? UltimoIngresoEn,
     string Plan, DateOnly? PlanHasta, int Clientes, int Prestamos, int PrestamosActivos, int Contratos, int Exportaciones);
 
-public sealed record PanelDto(IReadOnlyList<CuentaResumenDto> Cuentas, LimitesDto Limites);
+public sealed record PreciosDto(decimal PrecioMensual, decimal PrecioAnual, string? Yape, string? Whatsapp);
+
+/// <summary>Lo que ve un negocio en la pantalla «Planes».</summary>
+/// <param name="Qr">Imagen del QR de cobro como `data:`; null si no se subió.</param>
+public sealed record PlanesDto(PreciosDto Precios, LimitesDto Limites, string? Qr = null);
+
+/// <param name="Imagen">PNG o JPG en base64; null quita el QR.</param>
+public sealed record CambiarQrCommand(string? Imagen) : IRequest<Unit>;
+
+public sealed record PlanesQuery : IRequest<PlanesDto>;
+
+public sealed record CambiarPreciosCommand(PreciosDto Precios) : IRequest<Unit>;
+
+public sealed record PanelDto(IReadOnlyList<CuentaResumenDto> Cuentas, LimitesDto Limites, PreciosDto Precios);
 
 public interface IServicioDueno
 {
@@ -47,6 +62,12 @@ public interface IServicioDueno
     Task CambiarPlanAsync(Guid tenantId, TipoPlan plan, DateOnly? hasta, CancellationToken ct);
 
     Task CambiarLimitesAsync(LimitesDto limites, CancellationToken ct);
+
+    Task<PlanesDto> PlanesAsync(CancellationToken ct);
+
+    Task CambiarPreciosAsync(PreciosDto precios, CancellationToken ct);
+
+    Task CambiarQrAsync(byte[]? imagen, CancellationToken ct);
 }
 
 public sealed record PanelQuery : IRequest<PanelDto>;
@@ -79,6 +100,39 @@ internal sealed class CambiarLimitesHandler(IServicioDueno dueno) : IRequestHand
     public async Task<Unit> Handle(CambiarLimitesCommand request, CancellationToken ct)
     {
         await dueno.CambiarLimitesAsync(request.Limites, ct);
+        return default;
+    }
+}
+internal sealed class PlanesHandler(IServicioDueno dueno) : IRequestHandler<PlanesQuery, PlanesDto>
+{
+    public Task<PlanesDto> Handle(PlanesQuery request, CancellationToken ct) => dueno.PlanesAsync(ct);
+}
+
+internal sealed class CambiarPreciosHandler(IServicioDueno dueno) : IRequestHandler<CambiarPreciosCommand, Unit>
+{
+    public async Task<Unit> Handle(CambiarPreciosCommand request, CancellationToken ct)
+    {
+        await dueno.CambiarPreciosAsync(request.Precios, ct);
+        return default;
+    }
+}
+internal sealed class CambiarQrHandler(IServicioDueno dueno) : IRequestHandler<CambiarQrCommand, Unit>
+{
+    public async Task<Unit> Handle(CambiarQrCommand request, CancellationToken ct)
+    {
+        byte[]? imagen = null;
+        if (!string.IsNullOrEmpty(request.Imagen))
+        {
+            var bytes = new byte[request.Imagen.Length];
+            if (!Convert.TryFromBase64String(request.Imagen, bytes, out var largo))
+            {
+                throw ApplicationError.Conflicto("qr_invalido", "No se pudo leer la imagen.");
+            }
+
+            imagen = bytes[..largo];
+        }
+
+        await dueno.CambiarQrAsync(imagen, ct);
         return default;
     }
 }

@@ -120,6 +120,11 @@ export const routes: Routes = [
           import('./features/configuracion/contrato').then((m) => m.ConfigContrato),
       },
       {
+        path: 'planes',
+        title: 'Planes',
+        loadComponent: () => import('./features/planes/planes').then((m) => m.PlanesPagina),
+      },
+      {
         path: 'reportes',
         title: 'Reportes',
         loadComponent: () => import('./features/reportes/reportes').then((m) => m.Reportes),

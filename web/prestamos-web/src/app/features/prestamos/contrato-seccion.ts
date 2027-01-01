@@ -17,9 +17,11 @@ const TIPOS: Record<string, string> = {
   'image/webp': 'webp',
 };
 
+import { AvisoLimite } from '../../shared/aviso-limite';
+
 @Component({
   selector: 'app-contrato-seccion',
-  imports: [MatButtonModule, MatIconModule, FechaHoraPipe],
+  imports: [AvisoLimite, MatButtonModule, MatIconModule, FechaHoraPipe],
   template: `
     @let p = prestamo();
     @let c = p.contrato;
@@ -31,9 +33,12 @@ const TIPOS: Record<string, string> = {
         @if (c?.tieneArchivoFirmado) { Firmado adjuntado el {{ c!.adjuntadoEn | fechaHora }}. }
         @else { Sin contrato firmado. }
       </p>
+      @if (p.estado !== 'Anulado' && !c?.tienePdfGenerado) {
+        <app-aviso-limite recurso="contratos" (agotado)="sinCupo.set($event)" />
+      }
       <div class="acciones">
         @if (p.estado !== 'Anulado') {
-          <button mat-stroked-button type="button" data-testid="contrato-generar" [disabled]="ocupado()" (click)="generar()">
+          <button mat-stroked-button type="button" data-testid="contrato-generar" [disabled]="ocupado() || (sinCupo() && !c?.tienePdfGenerado)" (click)="generar()">
             {{ c?.tienePdfGenerado ? 'Volver a generar' : 'Generar PDF' }}
           </button>
         }
@@ -63,6 +68,7 @@ export class ContratoSeccion {
   readonly prestamo = input.required<PrestamoDetalle>();
   readonly cambiado = output<void>();
   protected readonly ocupado = signal(false);
+  protected readonly sinCupo = signal(false);
 
   protected async generar() {
     if (this.prestamo().contrato?.tienePdfGenerado) {

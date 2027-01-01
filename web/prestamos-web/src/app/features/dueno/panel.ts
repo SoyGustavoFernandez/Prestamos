@@ -32,17 +32,21 @@ interface Limites {
   exportacionesMes: number;
   diasResumen: number;
   cobradores: number;
+  clientes: number;
 }
 
 interface Panel {
   cuentas: Cuenta[];
   limites: Limites;
+  precios: { precioMensual: number; precioAnual: number; yape: string; whatsapp: string };
 }
+
+import { QrYape } from './qr-yape';
 
 /** Panel del dueño del sistema: solo cantidades por cuenta, nunca los datos de sus clientes. */
 @Component({
   selector: 'app-panel-dueno',
-  imports: [DatePipe, ReactiveFormsModule, MatButtonModule, MatInputModule, EstadoCarga],
+  imports: [QrYape, DatePipe, ReactiveFormsModule, MatButtonModule, MatInputModule, EstadoCarga],
   template: `
     <div class="pagina">
       <h1>Panel del dueño</h1>
@@ -75,12 +79,17 @@ interface Panel {
                 ({{ c.prestamosActivos }} activos) · {{ c.contratos }} contratos · {{ c.exportaciones }} exportaciones
               </p>
               <div class="acciones">
-                @if (c.plan === 'Gratis') {
-                  <button mat-stroked-button type="button" data-testid="dueno-activar-mes" (click)="cambiarPlan(c, 'Pago', 1)">Activar 1 mes</button>
-                  <button mat-button type="button" (click)="cambiarPlan(c, 'Pago', 12)">Activar 1 año</button>
-                } @else {
+                @if (c.plan === 'Pago') {
                   <span>Hasta {{ c.planHasta ? (c.planHasta | date: 'dd/MM/yyyy') : 'sin vencimiento' }}</span>
-                  <button mat-stroked-button type="button" data-testid="dueno-gratis" (click)="cambiarPlan(c, 'Gratis', 0)">Volver a gratis</button>
+                }
+                <button mat-stroked-button type="button" data-testid="dueno-activar-mes" (click)="activar(c, 1)">
+                  {{ c.plan === 'Pago' ? 'Sumar' : 'Activar' }} 1 mes · S/ {{ d.precios.precioMensual }}
+                </button>
+                <button mat-button type="button" data-testid="dueno-activar-anio" (click)="activar(c, 12)">
+                  {{ c.plan === 'Pago' ? 'Sumar' : 'Activar' }} 1 año · S/ {{ d.precios.precioAnual }}
+                </button>
+                @if (c.plan === 'Pago') {
+                  <button mat-button type="button" data-testid="dueno-gratis" (click)="cambiarPlan(c, 'Gratis', null)">Volver a gratis</button>
                 }
               </div>
             </li>
@@ -88,8 +97,34 @@ interface Panel {
         </ul>
 
         <section class="tarjeta">
+          <h2>Precios y cobro</h2>
+          <p>Los negocios lo ven en «Planes». Active el plan después de recibir el pago: aquí no se cobra solo.</p>
+          <form class="formulario" [formGroup]="precios" (ngSubmit)="guardarPrecios()">
+            <mat-form-field>
+              <mat-label>Precio mensual (S/)</mat-label>
+              <input matInput type="number" min="1" formControlName="precioMensual" data-testid="precio-mensual" />
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Precio anual (S/)</mat-label>
+              <input matInput type="number" min="1" formControlName="precioAnual" data-testid="precio-anual" />
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Número de Yape</mat-label>
+              <input matInput inputmode="tel" formControlName="yape" data-testid="precio-yape" />
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>WhatsApp de contacto</mat-label>
+              <input matInput inputmode="tel" formControlName="whatsapp" data-testid="precio-whatsapp" />
+            </mat-form-field>
+            <div class="completo"><button mat-flat-button type="submit" data-testid="dueno-guardar-precios">Guardar precios</button></div>
+          </form>
+        </section>
+
+        <app-qr-yape />
+
+        <section class="tarjeta">
           <h2>Límites del plan gratuito</h2>
-          <p>999999 significa sin límite. Sugeridos para producción: 15 préstamos, 10 contratos, 3 exportaciones, 14 días de resumen y 1 cobrador.</p>
+          <p>999999 significa sin límite. Sugeridos para producción: 20 clientes, 15 préstamos, 10 contratos, 3 exportaciones, 14 días de resumen y 1 cobrador.</p>
           <form class="formulario" [formGroup]="limites" (ngSubmit)="guardarLimites()">
             @for (campo of campos; track campo.nombre) {
               <mat-form-field>
@@ -117,6 +152,7 @@ export class PanelDueno {
   private readonly http = inject(HttpClient);
   private readonly notificar = inject(Notificar);
   protected readonly campos = [
+    { nombre: 'clientes', etiqueta: 'Clientes activos' },
     { nombre: 'prestamosActivos', etiqueta: 'Préstamos activos' },
     { nombre: 'contratos', etiqueta: 'Contratos en PDF' },
     { nombre: 'exportacionesMes', etiqueta: 'Exportaciones al mes' },
@@ -129,13 +165,23 @@ export class PanelDueno {
     exportacionesMes: new FormControl(0, { nonNullable: true }),
     diasResumen: new FormControl(0, { nonNullable: true }),
     cobradores: new FormControl(0, { nonNullable: true }),
+    clientes: new FormControl(0, { nonNullable: true }),
+  });
+  protected readonly precios = new FormGroup({
+    precioMensual: new FormControl(0, { nonNullable: true }),
+    precioAnual: new FormControl(0, { nonNullable: true }),
+    yape: new FormControl('', { nonNullable: true }),
+    whatsapp: new FormControl('', { nonNullable: true }),
   });
   private readonly cargado = signal(false);
   protected readonly datos = recurso(() => this.http.get<Panel>('/api/v1/dueno/panel'));
   protected readonly totales = computed(() => {
     const d = this.datos.datos();
     if (!d) return [];
-    if (!this.cargado()) this.limites.patchValue(d.limites, { emitEvent: false });
+    if (!this.cargado()) {
+      this.limites.patchValue(d.limites, { emitEvent: false });
+      this.precios.patchValue(d.precios, { emitEvent: false });
+    }
     const suma = (f: (c: Cuenta) => number) => d.cuentas.reduce((total, c) => total + f(c), 0);
     return [
       { nombre: 'Cuentas', valor: d.cuentas.length },
@@ -151,13 +197,28 @@ export class PanelDueno {
     this.datos.recargar();
   }
 
-  protected cambiarPlan(c: Cuenta, plan: 'Gratis' | 'Pago', meses: number) {
-    let hasta: string | null = null;
-    if (plan === 'Pago') {
-      const f = new Date();
-      f.setMonth(f.getMonth() + meses);
-      hasta = f.toISOString().slice(0, 10);
-    }
+  /** Si el plan sigue vigente, el tiempo se suma a la fecha de vencimiento. */
+  protected activar(c: Cuenta, meses: number) {
+    const hoy = new Date();
+    const vence = c.plan === 'Pago' && c.planHasta ? new Date(`${c.planHasta}T00:00:00`) : null;
+    const f = vence && vence > hoy ? vence : hoy;
+    f.setMonth(f.getMonth() + meses);
+    const dos = (n: number) => String(n).padStart(2, '0');
+    this.cambiarPlan(c, 'Pago', `${f.getFullYear()}-${dos(f.getMonth() + 1)}-${dos(f.getDate())}`);
+  }
+
+  protected guardarPrecios() {
+    this.cargado.set(true);
+    this.http.put<void>('/api/v1/dueno/precios', this.precios.getRawValue()).subscribe({
+      next: () => {
+        this.notificar.mostrar('Precios guardados.');
+        this.datos.recargar();
+      },
+      error: (e) => this.notificar.mostrar(leerError(e).mensaje),
+    });
+  }
+
+  protected cambiarPlan(c: Cuenta, plan: 'Gratis' | 'Pago', hasta: string | null) {
     this.http.put<void>(`/api/v1/dueno/cuentas/${c.id}/plan`, { plan, hasta }).subscribe({
       next: () => {
         this.notificar.mostrar(`${c.negocio}: plan actualizado.`);

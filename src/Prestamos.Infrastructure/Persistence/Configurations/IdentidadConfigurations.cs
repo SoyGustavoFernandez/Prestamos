@@ -5,6 +5,16 @@ using Prestamos.Infrastructure.Identity;
 
 namespace Prestamos.Infrastructure.Persistence.Configurations;
 
+internal sealed class LimitesPlanConfiguration : IEntityTypeConfiguration<LimitesPlan>
+{
+    public void Configure(EntityTypeBuilder<LimitesPlan> builder)
+    {
+        builder.Property(x => x.Yape).HasMaxLength(15).IsUnicode(false);
+        builder.Property(x => x.Whatsapp).HasMaxLength(15).IsUnicode(false);
+        builder.Property(x => x.QrTipo).HasMaxLength(20).IsUnicode(false);
+    }
+}
+
 internal sealed class TenantConfiguration : IEntityTypeConfiguration<Tenant>
 {
     public void Configure(EntityTypeBuilder<Tenant> builder)

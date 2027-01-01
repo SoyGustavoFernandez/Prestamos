@@ -63,3 +63,6 @@ Tablero: `tablero-fecha` (fecha larga bajo el saludo).
 Términos: `registro-terminos`, `google-terminos` · Configuración, «Mis datos»: `exportar-datos`, `eliminar-cuenta`, `eliminar-confirmacion`, `eliminar-cuenta-confirmar` · rutas públicas `/terminos`, `/privacidad`.
 `mi-plan` (Configuración) · `/panel` (solo dueño): `nav-panel`, `dueno-cuenta`, `dueno-activar-mes`, `dueno-gratis`, `limite-<campo>`, `dueno-guardar-limites`.
 `/reportes`: `nav-reportes`, `exportar-excel`, `reporte-mes` · Configuración: `resumen-correo`, `cobrador-fila`, `cobrador-nombre`, `cobrador-correo`, `cobrador-agregar` · ficha de cliente: `cliente-cobrador` · cobrador: `cobrador-salir`.
+`/reportes`: `reporte-anio`, `reporte-prestado`, `reporte-cobrado`, `reporte-interes` · `/planes`: `plan-pago`, `quiero-plan`, `periodo-mensual`, `periodo-anual` · `ver-planes` · panel: `precio-mensual`, `precio-anual`, `precio-yape`, `precio-whatsapp`, `dueno-guardar-precios`, `dueno-activar-anio`.
+`aviso-limite`: al entrar a Nuevo préstamo, Reportes, la sección de contrato y Cobradores, si queda poco o nada del plan gratuito.
+QR: panel `qr-actual`, `qr-archivo` · `/planes`: `qr-pago`, `qr-descargar`.

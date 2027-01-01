@@ -8,17 +8,20 @@ namespace Prestamos.Application.Cuenta;
 
 public sealed record MesReporteDto(int Anio, int Mes, decimal Prestado, decimal Cobrado, decimal InteresCobrado);
 
+/// <param name="Anios">Años con movimientos, el más reciente primero; siempre incluye el actual.</param>
+public sealed record ReporteAnualDto(int Anio, IReadOnlyList<int> Anios, IReadOnlyList<MesReporteDto> Meses);
+
 public interface IServicioReportes
 {
-    /// <summary>Los 12 meses hasta `hoy` (fecha del negocio), el más reciente primero.</summary>
-    Task<IReadOnlyList<MesReporteDto>> MensualAsync(DateOnly hoy, CancellationToken ct);
+    /// <summary>Los meses del año pedido; del año en curso, solo hasta `hoy` (fecha del negocio).</summary>
+    Task<ReporteAnualDto> AnualAsync(int? anio, DateOnly hoy, CancellationToken ct);
 
-    Task<byte[]> ExcelAsync(DateOnly hoy, CancellationToken ct);
+    Task<byte[]> ExcelAsync(int? anio, DateOnly hoy, CancellationToken ct);
 }
 
-public sealed record ReporteMensualQuery : IRequest<IReadOnlyList<MesReporteDto>>;
+public sealed record ReporteAnualQuery(int? Anio) : IRequest<ReporteAnualDto>;
 
-public sealed record ExportarExcelCommand : IRequest<byte[]>;
+public sealed record ExportarExcelCommand(int? Anio) : IRequest<byte[]>;
 
 // ---------- Resumen diario por correo ----------
 
@@ -75,16 +78,17 @@ internal sealed class CrearCobradorValidator : AbstractValidator<CrearCobradorCo
     }
 }
 
-internal sealed class ReporteMensualHandler(IServicioReportes r, ContextoNegocio contexto) : IRequestHandler<ReporteMensualQuery, IReadOnlyList<MesReporteDto>>
+internal sealed class ReporteAnualHandler(IServicioReportes r, ContextoNegocio contexto)
+    : IRequestHandler<ReporteAnualQuery, ReporteAnualDto>
 {
-    public async Task<IReadOnlyList<MesReporteDto>> Handle(ReporteMensualQuery request, CancellationToken ct) =>
-        await r.MensualAsync(await contexto.HoyAsync(ct), ct);
+    public async Task<ReporteAnualDto> Handle(ReporteAnualQuery request, CancellationToken ct) =>
+        await r.AnualAsync(request.Anio, await contexto.HoyAsync(ct), ct);
 }
 
 internal sealed class ExportarExcelHandler(IServicioReportes r, ContextoNegocio contexto) : IRequestHandler<ExportarExcelCommand, byte[]>
 {
     public async Task<byte[]> Handle(ExportarExcelCommand request, CancellationToken ct) =>
-        await r.ExcelAsync(await contexto.HoyAsync(ct), ct);
+        await r.ExcelAsync(request.Anio, await contexto.HoyAsync(ct), ct);
 }
 
 internal sealed class ResumenCorreoHandler(IServicioResumen r) : IRequestHandler<ResumenCorreoQuery, ResumenCorreoDto>

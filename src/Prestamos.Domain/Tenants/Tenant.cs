@@ -68,6 +68,11 @@ public sealed class Tenant : Entidad
 
     public void MarcarResumen(DateOnly hoy) => UltimoResumen = hoy;
 
+    /// <summary>Vencimiento del que ya se avisó, para enviar un solo correo.</summary>
+    public DateOnly? AvisoVencimiento { get; private set; }
+
+    public void MarcarAvisoVencimiento() => AvisoVencimiento = PlanHasta;
+
     public void Suspender() => Estado = EstadoTenant.Suspendido;
 
     public void Activar() => Estado = EstadoTenant.Activo;

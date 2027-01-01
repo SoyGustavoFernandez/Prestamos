@@ -73,6 +73,7 @@ internal sealed partial class EnvioResumenDiario(
         while (await temporizador.WaitForNextTickAsync(stoppingToken))
         {
             await EnviarPendientesAsync(stoppingToken);
+            await AvisarVencimientosAsync(stoppingToken);
         }
     }
 
@@ -97,6 +98,50 @@ internal sealed partial class EnvioResumenDiario(
                 await EnviarAsync(id, ct);
             }
 #pragma warning disable CA1031 // El fallo de un negocio no debe dejar sin resumen a los demás.
+            catch (Exception ex) when (ex is not OperationCanceledException)
+#pragma warning restore CA1031
+            {
+                Fallo(logger, ex.GetType().Name);
+            }
+        }
+    }
+
+    /// <summary>Tres días antes de que venza un plan de pago, una sola vez.</summary>
+    internal async Task AvisarVencimientosAsync(CancellationToken ct)
+    {
+        if (!correo.Configurado)
+        {
+            return;
+        }
+
+        using var ambito = ambitos.CreateScope();
+        var db = ambito.ServiceProvider.GetRequiredService<PrestamosDbContext>();
+        var hoy = DateOnly.FromDateTime(reloj.GetUtcNow().AddHours(-5).UtcDateTime);
+        var limite = hoy.AddDays(3);
+        var porVencer = await db.Tenants
+            .Where(x => x.Plan == TipoPlan.Pago && x.PlanHasta >= hoy && x.PlanHasta <= limite
+                && (x.AvisoVencimiento == null || x.AvisoVencimiento != x.PlanHasta))
+            .ToListAsync(ct);
+        foreach (var tenant in porVencer)
+        {
+            var propietario = await db.Users.AsNoTracking()
+                .Where(x => x.TenantId == tenant.Id && x.Rol == RolUsuario.Administrador)
+                .Select(x => new { x.Email, x.Nombre }).FirstOrDefaultAsync(ct);
+            tenant.MarcarAvisoVencimiento();
+            await db.SaveChangesAsync(ct);
+            if (propietario?.Email is not { } email
+                || CorreosPlan.Crear(configuration, email, propietario.Nombre, "Su plan está por vencer",
+                    $"El plan de pago de {tenant.Nombre} vence el {tenant.PlanHasta:dd/MM/yyyy}.",
+                    "Renuévelo para no volver a los límites del plan gratuito.") is not { } mensaje)
+            {
+                continue;
+            }
+
+            try
+            {
+                await correo.EnviarAsync(mensaje, ct);
+            }
+#pragma warning disable CA1031 // El fallo de un envío no debe dejar sin aviso a los demás.
             catch (Exception ex) when (ex is not OperationCanceledException)
 #pragma warning restore CA1031
             {

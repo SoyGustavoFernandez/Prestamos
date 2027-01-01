@@ -72,6 +72,31 @@ public class PlanesTests(ApiFixture fixture)
         bloqueado.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await bloqueado.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().Should().Be("plan_limite");
 
+        (await otro.PutAsJsonAsync("/api/v1/dueno/precios", new { precioMensual = 1, precioAnual = 1 }))
+            .StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await dueno.PutAsJsonAsync("/api/v1/dueno/precios",
+            new { precioMensual = 35, precioAnual = 350, yape = "987654321", whatsapp = "" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var planes = await otro.GetFromJsonAsync<JsonElement>("/api/v1/planes");
+        planes.GetProperty("precios").GetProperty("precioMensual").GetDecimal().Should().Be(35);
+        planes.GetProperty("precios").GetProperty("yape").GetString().Should().Be("51987654321");
+
+        // Ya tiene dos clientes: con el tope en dos no puede registrar otro.
+        await dueno.PutAsJsonAsync("/api/v1/dueno/limites",
+            new { prestamosActivos = 1, contratos = 10, exportacionesMes = 3, diasResumen = 14, cobradores = 1, clientes = 2 });
+        var tercero = await otro.PostAsJsonAsync("/api/v1/clientes", new { nombres = "Ana", apellidos = "Prueba", telefono = "912345678" });
+        tercero.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await tercero.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().Should().Be("plan_limite");
+
+        // El QR: solo el dueño lo sube y debe ser una imagen de verdad.
+        var png = Convert.ToBase64String([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+        (await otro.PutAsJsonAsync("/api/v1/dueno/qr", new { imagen = png })).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        var falso = await dueno.PutAsJsonAsync("/api/v1/dueno/qr", new { imagen = Convert.ToBase64String("<svg/>"u8.ToArray()) });
+        falso.IsSuccessStatusCode.Should().BeFalse();
+        (await dueno.PutAsJsonAsync("/api/v1/dueno/qr", new { imagen = png })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await otro.GetFromJsonAsync<JsonElement>("/api/v1/planes")).GetProperty("qr").GetString()
+            .Should().Be("data:image/png;base64," + png);
+
         var idOtro = datosOtro.GetProperty("tenantId").GetString();
         (await dueno.PutAsJsonAsync($"/api/v1/dueno/cuentas/{idOtro}/plan", new { plan = "Pago" }))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
