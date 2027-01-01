@@ -1,9 +1,16 @@
 @use '@angular/material' as mat;
 
 @font-face {
-  font-family: Figtree;
-  src: url('/fonts/figtree.woff2') format('woff2');
-  font-weight: 300 900;
+  font-family: Inter;
+  src: url('/fonts/inter.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Space Grotesk';
+  src: url('/fonts/space-grotesk.woff2') format('woff2');
+  font-weight: 300 700;
   font-display: swap;
 }
 
@@ -17,8 +24,8 @@ html {
         tertiary: mat.$cyan-palette,
       ),
       typography: (
-        plain-family: 'Figtree, system-ui, sans-serif',
-        brand-family: 'Figtree, system-ui, sans-serif',
+        plain-family: 'Inter, system-ui, sans-serif',
+        brand-family: 'Space Grotesk, Inter, system-ui, sans-serif',
       ),
       density: 0,
     )
@@ -27,20 +34,20 @@ html {
     (
       primary: #0d5c46,
       on-primary: #ffffff,
-      primary-container: #d3f0e2,
-      on-primary-container: #06392b,
-      secondary-container: #e2f1ea,
-      on-secondary-container: #0b5c44,
-      surface: #f4f6f5,
-      on-surface: #15211d,
-      on-surface-variant: #52625c,
+      primary-container: #d6e3e0,
+      on-primary-container: #0a3331,
+      secondary-container: #e9f0ee,
+      on-secondary-container: #0a4535,
+      surface: #f7f9f9,
+      on-surface: #0b1e28,
+      on-surface-variant: #3f5566,
       surface-container-lowest: #ffffff,
       surface-container-low: #ffffff,
       surface-container: #ffffff,
       surface-container-high: #ffffff,
-      surface-container-highest: #e9eeec,
-      surface-variant: #e9eeec,
-      outline-variant: #dde4e1,
+      surface-container-highest: #e9f0ee,
+      surface-variant: #e9f0ee,
+      outline-variant: #cadbd6,
     )
   );
 }
@@ -59,6 +66,8 @@ html {
   --estado-pagado: #146c2e;
   // Breakpoints: celular < 600px, tablet 600-1023px, escritorio >= 1024px.
   --objetivo-tactil: 44px;
+  // Títulos y marca usan la letra de Kompila; el resto, Inter.
+  --letra-titulos: 'Space Grotesk', Inter, system-ui, sans-serif;
 }
 
 body {
@@ -74,6 +83,11 @@ body {
 h1 {
   font: var(--mat-sys-headline-small);
   margin: 0;
+}
+
+h1,
+h2 {
+  font-family: var(--letra-titulos) !important;
 }
 
 h2 {

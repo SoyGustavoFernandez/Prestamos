@@ -1,8 +1,11 @@
 import { Component } from '@angular/core';
 
+import { PieKompila } from '../../shared/pie-kompila';
+
 /** Marco de inicio de sesión y registro: presentación a la izquierda, formulario a la derecha. */
 @Component({
   selector: 'app-acceso-marco',
+  imports: [PieKompila],
   template: `
     <aside aria-label="Acerca de Préstamos">
       <div class="marca"><span aria-hidden="true">S/</span>Préstamos</div>
@@ -16,6 +19,7 @@ import { Component } from '@angular/core';
     <main>
       <div class="contenido">
         <ng-content />
+        <app-pie-kompila />
       </div>
     </main>
   `,
@@ -42,6 +46,7 @@ import { Component } from '@angular/core';
       align-items: center;
       gap: 10px;
       font: var(--mat-sys-title-large);
+      font-family: var(--letra-titulos);
       font-weight: 700;
 
       span {

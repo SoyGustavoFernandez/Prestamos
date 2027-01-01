@@ -25,7 +25,7 @@ internal static class PlantillaCorreo
             <body style="margin:0;padding:0;background-color:#f4f6f5;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f6f5;">
               <tr><td align="center" style="padding:24px 12px;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;font-family:Figtree,Segoe UI,Helvetica,Arial,sans-serif;color:#15211d;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;color:#15211d;">
                   <tr><td style="background-color:#0d5c46;border-radius:18px 18px 0 0;padding:28px 28px 24px;color:#ffffff;">
                     <div style="font-size:20px;font-weight:700;">Préstamos</div>
                     <div style="font-size:24px;font-weight:700;line-height:1.2;padding-top:12px;">{titulo}</div>

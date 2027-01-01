@@ -15,7 +15,7 @@ Los listados son una sola tabla en el DOM (tabla en escritorio, tarjetas bajo 10
 
 ## Comunes
 
-`nav-tablero`, `nav-clientes`, `nav-nuevo-prestamo`, `nav-configuracion` · `estado-cargando`, `estado-error`, `reintentar`, `estado-vacio`, `error-formulario` · `pagina-anterior`, `pagina-siguiente` · diálogos: `dialogo-motivo`, `dialogo-fecha`, `dialogo-confirmar`, `dialogo-cancelar`.
+`nav-tablero`, `nav-clientes`, `nav-nuevo-prestamo`, `nav-configuracion` · `estado-cargando`, `estado-error`, `reintentar`, `estado-vacio`, `error-formulario` · `pagina-anterior`, `pagina-siguiente` · diálogos: `dialogo-motivo`, `dialogo-fecha`, `dialogo-confirmar`, `dialogo-cancelar` · `pie-kompila`.
 
 ## Acceso
 
