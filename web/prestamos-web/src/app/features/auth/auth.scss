@@ -55,6 +55,20 @@ h1 {
   justify-content: flex-end;
   margin: -8px 0 4px;
 }
+
+/* Solo aparece si la carga se demora. */
+.espera {
+  animation: aparecer 0.3s 3s both;
+  color: var(--mat-sys-on-surface-variant);
+  text-align: center;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
 .error {
   color: var(--estado-vencido);
   font: var(--mat-sys-body-small);

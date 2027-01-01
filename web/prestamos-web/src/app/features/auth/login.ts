@@ -5,12 +5,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 
-import { leerError } from '../../core/api/errores';
+import { ErrorApi, leerError } from '../../core/api/errores';
 import { Acceso } from '../../core/api/models';
 import { destinoSeguro } from '../../core/auth/auth.guard';
 import { AuthService } from '../../core/auth/auth.service';
 import { mensajeError } from '../../shared/formularios';
-import { Aviso } from '../../shared/ui';
+import { Aviso, EstadoCarga } from '../../shared/ui';
 import { AccesoGoogle } from './acceso-google';
 import { AccesoMarco } from './acceso-marco';
 
@@ -23,6 +23,7 @@ import { AccesoMarco } from './acceso-marco';
     MatIconModule,
     MatInputModule,
     Aviso,
+    EstadoCarga,
     AccesoGoogle,
     AccesoMarco,
   ],
@@ -73,7 +74,10 @@ import { AccesoMarco } from './acceso-marco';
           </p>
         }
       } @else {
-        <app-aviso [mensajes]="mensajes()" />
+        <app-estado-carga [cargando]="!fallo()" [error]="fallo()" (reintentar)="cargar()" />
+        @if (!fallo()) {
+          <p class="espera">Si nadie lo usó en la última hora, puede tardar hasta dos minutos en abrir.</p>
+        }
       }
     </app-acceso-marco>
   `,
@@ -88,6 +92,7 @@ export class Login {
   protected readonly soloGoogle = signal(false);
   protected readonly mensajes = signal<string[]>([]);
   protected readonly acceso = signal<Acceso | null>(null);
+  protected readonly fallo = signal<ErrorApi | null>(null);
   protected readonly form = new FormGroup({
     email: new FormControl('', {
       nonNullable: true,
@@ -97,9 +102,14 @@ export class Login {
   });
 
   constructor() {
+    this.cargar();
+  }
+
+  protected cargar() {
+    this.fallo.set(null);
     this.auth.acceso().subscribe({
       next: (a) => this.acceso.set(a),
-      error: (e) => this.mensajes.set([leerError(e).mensaje]),
+      error: (e) => this.fallo.set(leerError(e)),
     });
   }
 

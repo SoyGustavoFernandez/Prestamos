@@ -1,11 +1,15 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { finalize, firstValueFrom, from, map, Observable, shareReplay, tap } from 'rxjs';
+import { finalize, firstValueFrom, from, map, Observable, retry, shareReplay, tap, throwError, timer } from 'rxjs';
 
 import { Acceso, AuthResponse, Registro, Usuario } from '../api/models';
 
 const BASE = '/api/v1/auth';
+
+/** Dos minutos de espera: lo que puede tardar en despertar la base gratuita de Azure. */
+const REINTENTOS = 24;
+const PAUSA_MS = 5000;
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -21,9 +25,17 @@ export class AuthService {
     return this.token;
   }
 
-  /** Qué formas de entrar ofrece este ambiente. */
+  /**
+   * Qué formas de entrar ofrece este ambiente. Es la primera llamada a la API: si la aplicación estaba dormida,
+   * el proxy responde 5xx mientras arranca, aunque la página ya se vea desde la copia del navegador.
+   */
   acceso() {
-    return this.http.get<Acceso>(`${BASE}/acceso`);
+    return this.http.get<Acceso>(`${BASE}/acceso`).pipe(
+      retry({
+        count: REINTENTOS,
+        delay: (e: HttpErrorResponse) => (e.status >= 500 ? timer(PAUSA_MS) : throwError(() => e)),
+      }),
+    );
   }
 
   google(credential: string, nombreNegocio: string | null = null, aceptaTerminos = false) {
