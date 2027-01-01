@@ -7,8 +7,8 @@ import { PieKompila } from '../../shared/pie-kompila';
   selector: 'app-acceso-marco',
   imports: [PieKompila],
   template: `
-    <aside aria-label="Acerca de Préstamos">
-      <div class="marca"><span aria-hidden="true">S/</span>Préstamos</div>
+    <aside aria-label="Acerca de TOMÁS">
+      <div class="marca"><img src="/brand/tomas-blanco.svg" width="44" height="44" alt="" />TOMÁS</div>
       <p class="lema">Quién le debe, cuánto y desde cuándo.</p>
       <ul>
         <li><strong>Sepa a quién cobrar hoy</strong>Cuotas vencidas y por vencer en una sola pantalla.</li>
@@ -45,20 +45,10 @@ import { PieKompila } from '../../shared/pie-kompila';
       display: flex;
       align-items: center;
       gap: 10px;
-      font: var(--mat-sys-title-large);
       font-family: var(--letra-titulos);
+      font-size: 1.625rem;
       font-weight: 700;
-
-      span {
-        display: grid;
-        place-items: center;
-        width: 38px;
-        height: 38px;
-        border-radius: 11px;
-        background: var(--mat-sys-on-primary);
-        color: var(--mat-sys-primary);
-        font-size: 15px;
-      }
+      line-height: 1.1;
     }
 
     .lema {

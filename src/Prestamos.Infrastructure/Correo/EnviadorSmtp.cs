@@ -22,7 +22,7 @@ internal sealed class EnviadorSmtp(IConfiguration configuration) : IEnviadorCorr
     public async Task EnviarAsync(CorreoSaliente correo, CancellationToken ct)
     {
         var mensaje = new MimeMessage();
-        mensaje.From.Add(new MailboxAddress("Préstamos", Remitente!));
+        mensaje.From.Add(new MailboxAddress("TOMÁS", Remitente!));
         mensaje.To.Add(MailboxAddress.Parse(correo.Para));
         mensaje.Subject = correo.Asunto;
         mensaje.Body = new BodyBuilder { TextBody = correo.Texto, HtmlBody = correo.Html }.ToMessageBody();
