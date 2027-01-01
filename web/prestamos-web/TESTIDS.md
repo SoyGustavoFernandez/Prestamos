@@ -62,3 +62,4 @@ Tokens: `token-nombre`, `token-crear`, `token-valor` (se muestra una sola vez), 
 Tablero: `tablero-fecha` (fecha larga bajo el saludo).
 Términos: `registro-terminos`, `google-terminos` · Configuración, «Mis datos»: `exportar-datos`, `eliminar-cuenta`, `eliminar-confirmacion`, `eliminar-cuenta-confirmar` · rutas públicas `/terminos`, `/privacidad`.
 `mi-plan` (Configuración) · `/panel` (solo dueño): `nav-panel`, `dueno-cuenta`, `dueno-activar-mes`, `dueno-gratis`, `limite-<campo>`, `dueno-guardar-limites`.
+`/reportes`: `nav-reportes`, `exportar-excel`, `reporte-mes` · Configuración: `resumen-correo`, `cobrador-fila`, `cobrador-nombre`, `cobrador-correo`, `cobrador-agregar` · ficha de cliente: `cliente-cobrador` · cobrador: `cobrador-salir`.

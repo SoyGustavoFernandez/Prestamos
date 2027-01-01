@@ -52,6 +52,9 @@ public class PrestamosDbContext(
     /// <summary>Usado por el filtro global; EF lo evalúa en cada instancia del contexto.</summary>
     private Guid TenantIdActual => tenantActual.TenantId ?? Guid.Empty;
 
+    /// <summary>null salvo para un cobrador.</summary>
+    private Guid? CobradorIdActual => tenantActual.CobradorId;
+
     /// <summary>Convierte los errores de concurrencia, interbloqueo y unicidad en excepciones de aplicación.</summary>
     public async Task<int> GuardarCambiosAsync(CancellationToken ct)
     {
@@ -116,6 +119,20 @@ public class PrestamosDbContext(
             builder.Entity(clr).HasQueryFilter(filtro);
             builder.Entity(clr).HasIndex(nameof(IPerteneceATenant.TenantId));
         }
+
+        // Un cobrador solo ve lo de sus clientes. Estos filtros sustituyen al general e incluyen el de tenant.
+        builder.Entity<Cliente>().HasQueryFilter(e => e.TenantId == TenantIdActual
+            && (CobradorIdActual == null || e.CobradorId == CobradorIdActual));
+        builder.Entity<Prestamo>().HasQueryFilter(e => e.TenantId == TenantIdActual
+            && (CobradorIdActual == null || Clientes.Any(c => c.Id == e.ClienteId)));
+        builder.Entity<Cuota>().HasQueryFilter(e => e.TenantId == TenantIdActual
+            && (CobradorIdActual == null || Prestamos.Any(p => p.Id == e.PrestamoId)));
+        builder.Entity<Pago>().HasQueryFilter(e => e.TenantId == TenantIdActual
+            && (CobradorIdActual == null || Prestamos.Any(p => p.Id == e.PrestamoId)));
+        builder.Entity<EventoPrestamo>().HasQueryFilter(e => e.TenantId == TenantIdActual
+            && (CobradorIdActual == null || Prestamos.Any(p => p.Id == e.PrestamoId)));
+        builder.Entity<Contrato>().HasQueryFilter(e => e.TenantId == TenantIdActual
+            && (CobradorIdActual == null || Prestamos.Any(p => p.Id == e.PrestamoId)));
     }
 
     private void AplicarReglas()

@@ -120,6 +120,11 @@ export const routes: Routes = [
           import('./features/configuracion/contrato').then((m) => m.ConfigContrato),
       },
       {
+        path: 'reportes',
+        title: 'Reportes',
+        loadComponent: () => import('./features/reportes/reportes').then((m) => m.Reportes),
+      },
+      {
         path: 'panel',
         title: 'Panel del dueño',
         canActivate: [soloDueno],

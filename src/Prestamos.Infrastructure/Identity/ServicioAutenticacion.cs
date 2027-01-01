@@ -158,6 +158,11 @@ internal sealed class ServicioAutenticacion(
 
     private async Task<Sesion> AbrirSesionAsync(Usuario usuario, CancellationToken ct)
     {
+        if (!usuario.Activo)
+        {
+            throw GoogleInvalido();
+        }
+
         var tenant = await TenantActivoAsync(usuario.TenantId, ct);
         var sesion = CrearSesion(usuario, tenant, Guid.CreateVersion7());
         await db.SaveChangesAsync(ct);
@@ -237,6 +242,12 @@ internal sealed class ServicioAutenticacion(
         }
 
         await usuarios.ResetAccessFailedCountAsync(usuario);
+        if (!usuario.Activo)
+        {
+            await transaccion.CommitAsync(ct);
+            throw CredencialesInvalidas();
+        }
+
         // Solo después de acertar la contraseña, para no revelar el estado de cuentas ajenas.
         if (usuario.RequiereVerificacion && !usuario.EmailConfirmed)
         {
@@ -296,6 +307,11 @@ internal sealed class ServicioAutenticacion(
         }
 
         var usuario = await usuarios.FindByIdAsync(token.UsuarioId.ToString()) ?? throw SesionInvalida();
+        if (!usuario.Activo)
+        {
+            throw SesionInvalida();
+        }
+
         var tenant = await TenantActivoAsync(usuario.TenantId, ct);
 
         token.RevocadoEn = ahora;

@@ -146,6 +146,9 @@ namespace Prestamos.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<Guid?>("CobradorId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTimeOffset>("CreadoEn")
                         .HasColumnType("datetimeoffset");
 
@@ -853,6 +856,15 @@ namespace Prestamos.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(32)");
 
                     b.Property<DateOnly?>("PlanHasta")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("ResumenDesde")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("ResumenPorCorreo")
+                        .HasColumnType("bit");
+
+                    b.Property<DateOnly?>("UltimoResumen")
                         .HasColumnType("date");
 
                     b.HasKey("Id");

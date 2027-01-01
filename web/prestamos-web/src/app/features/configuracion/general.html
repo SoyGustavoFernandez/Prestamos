@@ -92,6 +92,8 @@
   }
   @if (auth.usuario(); as u) {
     <app-mi-plan />
+    <app-resumen-correo />
+    <app-cobradores />
     <app-mis-datos [negocio]="u.tenantNombre" />
   }
 </div>

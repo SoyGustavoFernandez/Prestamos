@@ -12,10 +12,17 @@
       [attr.data-testid]="'nav-' + seccion.id"
     >
       <mat-icon aria-hidden="true">{{ seccion.icono }}</mat-icon>
-      <span>{{ seccion.texto }}</span>
+      <span class="largo">{{ seccion.texto }}</span>
+      <span class="corto">{{ seccion.corto }}</span>
     </a>
   }
+  @if (esCobrador()) {
+    <button type="button" class="salir" data-testid="cobrador-salir" (click)="salir()">
+      <mat-icon aria-hidden="true">logout</mat-icon>
+      <span>Salir</span>
+    </button>
+  }
 </nav>
-<main #contenido id="contenido" tabindex="-1">
+<main #contenido id="contenido" tabindex="-1" [class.rol-cobrador]="esCobrador()">
   <router-outlet />
 </main>

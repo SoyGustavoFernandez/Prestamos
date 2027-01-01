@@ -498,3 +498,21 @@ app-condiciones-campos > .formulario {
     border-color: var(--mat-sys-outline-variant);
   }
 }
+// Un cobrador solo consulta y cobra; la API rechaza lo demás aunque se llegue a la pantalla.
+.rol-cobrador {
+  [data-testid='cliente-nuevo'],
+  [data-testid='cliente-editar'],
+  [data-testid='cliente-activar'],
+  [data-testid='cliente-nuevo-prestamo'],
+  [data-testid='ver-prestamos'],
+  [data-testid='accion-prorroga'],
+  [data-testid='accion-liquidar'],
+  [data-testid='accion-renovar'],
+  [data-testid='accion-anular'],
+  [data-testid='pago-anular'],
+  [data-testid='cuota-corregir-fecha'],
+  [data-testid='prestamo-nuevo'],
+  [data-testid='contrato'] {
+    display: none !important;
+  }
+}

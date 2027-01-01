@@ -58,6 +58,11 @@ public sealed class Cliente : EntidadDeTenant
         Actualizar(datos);
     }
 
+    /// <summary>Cobrador que puede ver a este cliente, además del propietario.</summary>
+    public Guid? CobradorId { get; private set; }
+
+    public void AsignarCobrador(Guid? cobradorId) => CobradorId = cobradorId;
+
     public string Nombres { get; private set; } = string.Empty;
 
     public string Apellidos { get; private set; } = string.Empty;

@@ -52,6 +52,11 @@ public static class DependencyInjection
         services.AddScoped<IServicioCuenta, ServicioCuenta>();
         services.AddScoped<IControlPlan, ControlPlan>();
         services.AddScoped<IServicioDueno, ServicioDueno>();
+        services.AddScoped<IServicioReportes, ServicioReportes>();
+        services.AddScoped<IServicioResumen, ServicioResumen>();
+        services.AddScoped<IServicioCobradores, ServicioCobradores>();
+        services.AddSingleton<EnvioResumenDiario>();
+        services.AddHostedService(sp => sp.GetRequiredService<EnvioResumenDiario>());
         services.AddScoped<ITenantInicializador, TenantInicializador>();
         services.AddScoped<TokensApiServicio>();
         services.AddSingleton<IGeneradorPdf, GeneradorPdf>();

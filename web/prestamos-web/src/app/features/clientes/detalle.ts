@@ -12,9 +12,11 @@ import { recurso } from '../../shared/recurso';
 import { Estado, EstadoCarga } from '../../shared/ui';
 import { PrestamosTabla } from '../prestamos/resumen-tabla';
 
+import { AsignarCobrador } from './asignar-cobrador';
+
 @Component({
   selector: 'app-cliente-detalle',
-  imports: [RouterLink, MatButtonModule, MonedaPipe, Estado, EstadoCarga, PrestamosTabla],
+  imports: [AsignarCobrador, RouterLink, MatButtonModule, MonedaPipe, Estado, EstadoCarga, PrestamosTabla],
   template: `
     <div class="pagina">
       <app-estado-carga [cargando]="cliente.cargando()" [error]="cliente.error()" (reintentar)="cliente.recargar()" />
@@ -32,6 +34,7 @@ import { PrestamosTabla } from '../prestamos/resumen-tabla';
             {{ c.activo ? 'Desactivar' : 'Activar' }}
           </button>
         </div>
+        <app-asignar-cobrador [clienteId]="c.id" />
         <dl class="cifras">
           <div><dt>Préstamos vigentes</dt><dd>{{ c.totales.prestamosVigentes }} de {{ c.totales.prestamosTotales }}</dd></div>
           <div data-testid="cliente-saldo"><dt>Saldo pendiente</dt><dd>{{ c.totales.saldoPendiente | moneda }}</dd></div>

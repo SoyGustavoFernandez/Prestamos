@@ -45,9 +45,12 @@ const tasa = (valor: number | null) =>
 import { MiPlanResumen } from './mi-plan';
 import { MisDatos } from './mis-datos';
 
+import { Cobradores } from './cobradores';
+import { ResumenCorreo } from './resumen-correo';
+
 @Component({
   selector: 'app-config-general',
-  imports: [MiPlanResumen, MisDatos, ReactiveFormsModule, RouterLink, MatButtonModule, MatIconModule, MatInputModule, MatSelectModule, Aviso, EstadoCarga],
+  imports: [ResumenCorreo, Cobradores, MiPlanResumen, MisDatos, ReactiveFormsModule, RouterLink, MatButtonModule, MatIconModule, MatInputModule, MatSelectModule, Aviso, EstadoCarga],
   templateUrl: './general.html',
   styles: `
     .tasa {

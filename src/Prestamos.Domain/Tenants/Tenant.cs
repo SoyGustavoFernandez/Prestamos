@@ -50,6 +50,24 @@ public sealed class Tenant : Entidad
     public TipoPlan PlanVigente(DateOnly hoy) =>
         Plan == TipoPlan.Pago && (PlanHasta is null || PlanHasta >= hoy) ? TipoPlan.Pago : TipoPlan.Gratis;
 
+    public bool ResumenPorCorreo { get; private set; }
+
+    /// <summary>Primer día en que se activó: desde ahí corre la prueba del plan gratuito.</summary>
+    public DateOnly? ResumenDesde { get; private set; }
+
+    public DateOnly? UltimoResumen { get; private set; }
+
+    public void CambiarResumen(bool activo, DateOnly hoy)
+    {
+        ResumenPorCorreo = activo;
+        if (activo)
+        {
+            ResumenDesde ??= hoy;
+        }
+    }
+
+    public void MarcarResumen(DateOnly hoy) => UltimoResumen = hoy;
+
     public void Suspender() => Estado = EstadoTenant.Suspendido;
 
     public void Activar() => Estado = EstadoTenant.Activo;

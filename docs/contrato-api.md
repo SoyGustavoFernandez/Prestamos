@@ -378,3 +378,9 @@ Se exige a las cuentas nuevas con contraseña cuando el ambiente puede enviar co
 - Crear préstamo, generar el primer contrato de un préstamo y exportar responden `409 plan_limite` al llegar al tope del plan gratuito. Pagos y consultas nunca se limitan.
 - Solo el dueño (`Owner:Email` verificado; para el resto `404`): `GET /dueno/panel`, `PUT /dueno/cuentas/{id}/plan` `{ plan, hasta? }`, `PUT /dueno/limites` `{ prestamosActivos, contratos, exportacionesMes, diasResumen, cobradores }` (0–999999).
 - La sesión incluye `usuario.esDueno`.
+### Reportes, resumen por correo y cobradores
+
+- `GET /reportes/mensual` → 12 meses `{ anio, mes, prestado, cobrado, interesCobrado }`. `POST /reportes/excel` → `.xlsx` (cuenta como exportación).
+- `GET /resumen-correo` → `{ activo, disponible, diasRestantes }`; `PUT /resumen-correo` `{ activo }`. Se envía desde las 7:00 de la zona del negocio a los propietarios con correo verificado, si hay vencidas o cobros del día.
+- `GET|POST /cobradores` `{ nombre, correo }`, `PUT /cobradores/{id}` `{ activo }`, `GET|PUT /clientes/{id}/cobrador` `{ cobradorId }`. Crear exige correo configurado: el cobrador pone su contraseña con el enlace.
+- Rol `Cobrador`: solo ve sus clientes; puede consultar, registrar pagos y abrir recordatorios. Lo demás responde `403`.

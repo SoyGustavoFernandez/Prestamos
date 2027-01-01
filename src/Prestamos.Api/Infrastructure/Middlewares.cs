@@ -74,6 +74,10 @@ internal sealed class TenantMiddleware(RequestDelegate next)
             && Guid.TryParse(context.User.FindFirst(Claims.UsuarioId)?.Value, out var usuarioId))
         {
             tenant.Establecer(tenantId, usuarioId);
+            if (context.User.FindFirst(Claims.Rol)?.Value == nameof(RolUsuario.Cobrador))
+            {
+                tenant.LimitarACobrador(usuarioId);
+            }
         }
 
         return next(context);

@@ -20,6 +20,21 @@
   display: none;
 }
 
+// En celular caben hasta seis opciones: se usan los nombres cortos.
+nav .largo {
+  display: none;
+}
+
+@media (min-width: 600px) {
+  nav .largo {
+    display: inline;
+  }
+
+  nav .corto {
+    display: none;
+  }
+}
+
 main {
   padding: 16px 16px calc(88px + env(safe-area-inset-bottom));
   min-width: 0;
@@ -35,7 +50,11 @@ nav {
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--mat-sys-surface-container);
 
-  a {
+  a,
+  .salir {
+    border: 0;
+    background: none;
+    cursor: pointer;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -43,7 +62,9 @@ nav {
     gap: 2px;
     min-height: 64px;
     padding: 4px;
+    min-width: 0;
     text-align: center;
+    white-space: nowrap;
     text-decoration: none;
     color: var(--mat-sys-on-surface-variant);
     font: var(--mat-sys-label-medium);
@@ -72,7 +93,8 @@ nav {
       font-weight: 700;
     }
 
-    a {
+    a,
+    .salir {
       flex-direction: row;
       justify-content: flex-start;
       gap: 12px;

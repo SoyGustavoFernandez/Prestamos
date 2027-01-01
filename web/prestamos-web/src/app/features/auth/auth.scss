@@ -59,3 +59,12 @@ h1 {
   color: var(--estado-vencido);
   font: var(--mat-sys-body-small);
 }
+
+app-aviso {
+  display: block;
+  margin-bottom: 16px;
+}
+
+app-aviso:empty {
+  display: none;
+}
