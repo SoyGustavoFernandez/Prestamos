@@ -22,11 +22,27 @@ Suscripción **Azure for Students**, región `brazilsouth`. Todo es propio de Pr
 
 ## Publicar
 
-Un push a la rama `uat` ejecuta `.github/workflows/deploy-uat.yml`: CI, imagen en `ghcr.io` y actualización de la Container App.
+`.github/workflows/deploy.yml` ejecuta la CI, sube la imagen a `ghcr.io` y actualiza la Container App del ambiente según la rama. Este documento describe los recursos de QA (antes UAT, conservan sus nombres).
 
-```powershell
-git push origin HEAD:uat
-```
+| Rama | Ambiente de GitHub | Grupo y aplicación en Azure | Dirección |
+|---|---|---|---|
+| `qa` | `qa` | `rg-prestamos-uat` / `ca-prestamos` | https://prestamosqa.kompila.pe |
+| `main` | `production` | `rg-prestamos-prod` / `ca-prestamos-prod` | https://prestamos.kompila.pe |
+
+### Antes del primer despliegue
+
+1. GitHub → Settings → Environments: crear `qa` y `production`. En cada uno, *Deployment branches*: solo `qa` y solo `main`. En `production`, añadir *Required reviewers* si se quiere aprobar cada publicación.
+2. En cada ambiente definir la variable `APP_URL` con su dirección. `GOOGLE_CLIENT_ID`, `SMTP_*` pueden seguir en el repositorio si son iguales para ambos.
+3. El *subject* OIDC ahora identifica el ambiente y no la rama. Para QA:
+
+   ```powershell
+   az identity federated-credential create --subscription 7be37ef8-b0a2-4498-9f97-dae402943c21 -g rg-prestamos-uat --identity-name id-prestamos-github -n gh-qa --issuer https://token.actions.githubusercontent.com --subject "repo:SoyGustavoFernandez@44619972/Prestamos@1507752079:environment:qa" --audiences api://AzureADTokenExchange
+   ```
+
+4. Producción todavía **no tiene recursos en Azure**, y `infra/setup-uat.ps1` solo crea los de QA. Cuando existan, definir en el ambiente `production` la variable `AZURE_CLIENT_ID` de su identidad, con la credencial federada `...:environment:production`.
+5. `prestamos.kompila.pe` muestra hoy una página de «Muy pronto» desde Cloudflare: apuntarlo a la aplicación de producción al final.
+
+No volver a ejecutar `infra/setup-uat.ps1` sobre QA sin revisar antes `AllowedHosts`: el script lo deja solo con el nombre de Azure.
 
 ## Acceso con Google
 
@@ -80,3 +96,6 @@ La clave se guarda como secreto `smtp-password` de la Container App. Se usa el p
 ## Quitar el ambiente
 
 Borrar el grupo `rg-prestamos-uat` elimina todos sus recursos y **sus datos**.
+## Detrás de Cloudflare
+
+La API toma la IP del usuario de `CF-Connecting-IP` solo cuando la conexión llega desde las redes publicadas por Cloudflare (`IpCloudflare.cs`). Si Cloudflare las cambia, actualizar la lista.

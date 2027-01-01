@@ -23,7 +23,10 @@ public interface IServicioAutenticacion
 {
     Task<Sesion> IniciarConGoogleAsync(IniciarConGoogleCommand datos, CancellationToken ct);
 
-    Task<Sesion> RegistrarAsync(RegistrarCommand datos, CancellationToken ct);
+    /// <summary>null si la cuenta quedó pendiente de confirmar el correo.</summary>
+    Task<Sesion?> RegistrarAsync(RegistrarCommand datos, CancellationToken ct);
+
+    Task VerificarCorreoAsync(string token, CancellationToken ct);
 
     Task<Sesion> IniciarSesionAsync(string email, string password, CancellationToken ct);
 

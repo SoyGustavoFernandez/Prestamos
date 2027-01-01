@@ -1,5 +1,5 @@
-import { expect, test, texto } from '../support/fixtures';
-import { dias, hoy, corta } from '../support/fechas';
+import { expect, test } from '../support/fixtures';
+import { dias, hoy } from '../support/fechas';
 import { unico } from '../support/api';
 
 test.describe('HU-01 Tablero diario', () => {
@@ -83,7 +83,7 @@ test.describe('HU-01 Tablero diario', () => {
     await api.ok('post', `/prestamos/${p.id}/pagos/${pago.pago.id}/anular`, { motivo: 'Error de digitación', version: pago.prestamo.version });
     await page.reload();
     await expect(page.getByTestId('total-cobrado-hoy')).toContainText('S/ 0.00');
-    expect(corta(hoy())).toMatch(/^\d{2}\/\d{2}\/\d{4}$/);
-    expect(await texto(page.locator('h1'))).toContain(corta(hoy()));
+    const largo = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+    await expect(page.getByTestId('tablero-fecha')).toContainText(largo.format(new Date(`${hoy()}T00:00:00Z`)));
   });
 });

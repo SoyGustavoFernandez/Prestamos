@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { finalize, firstValueFrom, from, Observable, shareReplay, tap } from 'rxjs';
+import { finalize, firstValueFrom, from, map, Observable, shareReplay, tap } from 'rxjs';
 
 import { Acceso, AuthResponse, Registro, Usuario } from '../api/models';
 
@@ -38,10 +38,19 @@ export class AuthService {
       .pipe(tap((r) => this.guardar(r)));
   }
 
+  /** `false` si la cuenta quedó pendiente de confirmar el correo. */
   registrar(datos: Registro) {
-    return this.http
-      .post<AuthResponse>(`${BASE}/registro`, datos)
-      .pipe(tap((r) => this.guardar(r)));
+    return this.http.post<AuthResponse | { verificacionPendiente: boolean }>(`${BASE}/registro`, datos).pipe(
+      map((r) => {
+        if (!('accessToken' in r)) return false;
+        this.guardar(r);
+        return true;
+      }),
+    );
+  }
+
+  verificar(token: string) {
+    return this.http.post<void>(`${BASE}/verificar`, { token });
   }
 
   recuperar(email: string) {

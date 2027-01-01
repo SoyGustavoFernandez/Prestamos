@@ -23,6 +23,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/recuperar').then((m) => m.Recuperar),
   },
   {
+    path: 'verificar',
+    title: 'Confirmar correo',
+    loadComponent: () => import('./features/auth/verificar').then((m) => m.Verificar),
+  },
+  {
     path: 'restablecer',
     title: 'Contraseña nueva',
     loadComponent: () => import('./features/auth/restablecer').then((m) => m.Restablecer),

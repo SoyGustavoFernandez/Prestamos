@@ -155,6 +155,37 @@ public class RecuperacionTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task Con_correo_la_cuenta_nueva_no_entra_hasta_confirmarlo()
+    {
+        var (_, buzon, _) = Preparar();
+        var cliente = fixture.Factory
+            .WithWebHostBuilder(b => b
+                .UseSetting("Auth:VerificarCorreo", "true")
+                .UseSetting("App:UrlPublica", "https://prestamos.example.test")
+                .ConfigureTestServices(s => s.AddSingleton<IEnviadorCorreo>(buzon)))
+            .CreateClient();
+        var email = Email();
+
+        var registro = await Registrar(cliente, email);
+        registro.StatusCode.Should().Be(HttpStatusCode.Accepted);
+        registro.Headers.Contains("Set-Cookie").Should().BeFalse();
+        var antes = await cliente.PostAsJsonAsync("/api/v1/auth/login", new { email, password = Anterior });
+        antes.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await Codigo(antes)).Should().Be("correo_sin_verificar");
+
+        for (var i = 0; i < 100 && buzon.Correos.IsEmpty; i++)
+        {
+            await Task.Delay(50);
+        }
+
+        var texto = buzon.Correos.Should().ContainSingle().Which.Texto;
+        var token = texto[(texto.IndexOf("/verificar#", StringComparison.Ordinal) + 11)..].Split(['\r', '\n'])[0];
+        (await Restablecer(cliente, token)).StatusCode.Should().Be(HttpStatusCode.Conflict, "es otro propósito");
+        (await cliente.PostAsJsonAsync("/api/v1/auth/verificar", new { token })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await Ingresar(cliente, email, Anterior)).Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task Sin_correo_configurado_la_opcion_no_se_ofrece()
     {
         var acceso = await (await fixture.Factory.CreateClient().GetAsync("/api/v1/auth/acceso"))

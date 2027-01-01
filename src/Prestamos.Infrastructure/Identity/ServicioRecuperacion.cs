@@ -1,13 +1,9 @@
-using System.Buffers.Binary;
 using System.Collections.Concurrent;
-using System.Security.Cryptography;
-using System.Text;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Tokens;
 using Prestamos.Application.Abstractions;
 using Prestamos.Application.Auth;
 using Prestamos.Application.Common;
@@ -50,12 +46,9 @@ internal sealed class ServicioRecuperacion(
 {
     private static readonly TimeSpan Vigencia = TimeSpan.FromMinutes(30);
 
-    /// <summary>La dirección del enlace sale de la configuración, nunca de la cabecera Host de la petición.</summary>
-    private Uri? UrlPublica =>
-        Uri.TryCreate(configuration["App:UrlPublica"], UriKind.Absolute, out var url)
-        && (url.Scheme == Uri.UriSchemeHttps || url.IsLoopback)
-            ? url
-            : null;
+    private const string Proposito = "restablecer-password";
+
+    private Uri? UrlPublica => DireccionPublica.Leer(configuration);
 
     public bool Disponible =>
         configuration.GetValue("Auth:PasswordEnabled", true) && correo.Configurado && UrlPublica is not null;
@@ -74,7 +67,7 @@ internal sealed class ServicioRecuperacion(
         }
 
         // El token va en el fragmento: el navegador no lo envía al servidor ni queda en sus registros.
-        var enlace = new Uri(UrlPublica!, "/restablecer#" + CrearToken(usuario, ahora.Add(Vigencia)));
+        var enlace = new Uri(UrlPublica!, "/restablecer#" + EnlaceFirmado.Crear(usuario.Id, ahora.Add(Vigencia), Proposito, Estado(usuario), jwt.Value.Key));
         cola.Encolar(new CorreoSaliente(
             usuario.Email!,
             "Restablezca su contraseña",
@@ -92,7 +85,7 @@ internal sealed class ServicioRecuperacion(
 
     public async Task RestablecerAsync(string token, string password, CancellationToken ct)
     {
-        var id = LeerUsuario(token) ?? throw EnlaceInvalido();
+        var id = EnlaceFirmado.Usuario(token) ?? throw EnlaceInvalido();
 
         await using var transaccion = await db.Database.BeginTransactionAsync(ct);
         // Un enlace, un uso: dos peticiones simultáneas sobre la misma cuenta pasan de una en una.
@@ -103,7 +96,7 @@ internal sealed class ServicioRecuperacion(
             ct);
 
         var usuario = (int)resultado.Value >= 0 ? await usuarios.FindByIdAsync(id.ToString()) : null;
-        if (usuario is null || !Valido(token, usuario))
+        if (usuario is null || !EnlaceFirmado.Valido(token, reloj.GetUtcNow(), Proposito, Estado(usuario), jwt.Value.Key))
         {
             throw EnlaceInvalido();
         }
@@ -128,55 +121,7 @@ internal sealed class ServicioRecuperacion(
         await transaccion.CommitAsync(ct);
     }
 
-    private string CrearToken(Usuario usuario, DateTimeOffset expira)
-    {
-        var datos = new byte[24];
-        usuario.Id.TryWriteBytes(datos);
-        BinaryPrimitives.WriteInt64BigEndian(datos.AsSpan(16), expira.ToUnixTimeSeconds());
-        return $"{Base64UrlEncoder.Encode(datos)}.{Base64UrlEncoder.Encode(Firmar(datos, usuario))}";
-    }
-
-    private static Guid? LeerUsuario(string token) =>
-        Partes(token) is { } p ? new Guid(p.Datos.AsSpan(0, 16)) : null;
-
-    private bool Valido(string token, Usuario usuario)
-    {
-        if (Partes(token) is not { } p)
-        {
-            return false;
-        }
-
-        var expira = BinaryPrimitives.ReadInt64BigEndian(p.Datos.AsSpan(16));
-        return reloj.GetUtcNow().ToUnixTimeSeconds() <= expira
-            && CryptographicOperations.FixedTimeEquals(p.Firma, Firmar(p.Datos, usuario));
-    }
-
-    private static (byte[] Datos, byte[] Firma)? Partes(string token)
-    {
-        var partes = token.Split('.');
-        if (partes.Length != 2)
-        {
-            return null;
-        }
-
-        try
-        {
-            var datos = Base64UrlEncoder.DecodeBytes(partes[0]);
-            return datos.Length == 24 ? (datos, Base64UrlEncoder.DecodeBytes(partes[1])) : null;
-        }
-        catch (FormatException)
-        {
-            return null;
-        }
-    }
-
-    private byte[] Firmar(byte[] datos, Usuario usuario)
-    {
-        // Clave derivada: un enlace nunca vale como token de sesión ni al revés.
-        var clave = HMACSHA256.HashData(Encoding.UTF8.GetBytes(jwt.Value.Key), Encoding.UTF8.GetBytes("restablecer-password"));
-        var estado = Encoding.UTF8.GetBytes($"{usuario.PasswordHash}|{usuario.SecurityStamp}");
-        return HMACSHA256.HashData(clave, datos.Concat(estado).ToArray());
-    }
+    private static string Estado(Usuario usuario) => $"{usuario.PasswordHash}|{usuario.SecurityStamp}";
 
     private static ApplicationError EnlaceInvalido() => ApplicationError.Conflicto(
         "enlace_invalido", "El enlace venció o ya se usó. Pida uno nuevo.");

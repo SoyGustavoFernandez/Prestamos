@@ -41,6 +41,7 @@ public static class DependencyInjection
         services.AddSingleton<IColaCorreo>(sp => sp.GetRequiredService<ColaCorreo>());
         services.AddHostedService(sp => sp.GetRequiredService<ColaCorreo>());
         services.AddSingleton<EnviosRecientes>();
+        services.AddScoped<VerificacionCorreo>();
         services.AddScoped<IServicioRecuperacion, ServicioRecuperacion>();
         services.AddScoped<IPrestamosRepositorio, PrestamosRepositorio>();
         services.AddScoped<IClientesRepositorio, ClientesRepositorio>();

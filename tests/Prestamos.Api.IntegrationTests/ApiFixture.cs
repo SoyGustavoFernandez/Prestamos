@@ -41,6 +41,8 @@ public sealed class ApiFactory(
         builder.UseSetting("ConnectionStrings:Prestamos", cadenaConexion);
         builder.UseSetting("Jwt:Key", "clave-solo-para-pruebas-automatizadas-0123456789");
         builder.UseSetting("Database:MigrateOnStartup", "true");
+        // Las pruebas que la necesitan la activan.
+        builder.UseSetting("Auth:VerificarCorreo", "false");
         builder.UseSetting("Seed:Enabled", semilla ? "true" : "false");
         builder.UseSetting("RateLimiting:AuthPorMinuto", limiteAuth.ToString(System.Globalization.CultureInfo.InvariantCulture));
         builder.UseSetting("RateLimiting:ResumenPorMinuto", limiteResumen.ToString(System.Globalization.CultureInfo.InvariantCulture));

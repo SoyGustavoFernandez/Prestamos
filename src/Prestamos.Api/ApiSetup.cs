@@ -72,6 +72,7 @@ public static class ApiSetup
             }
 
             app.UseForwardedHeaders(forwarded);
+            app.UseIpDeCloudflare();
         }
 
         app.UseMiddleware<CorrelationIdMiddleware>();

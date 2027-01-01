@@ -358,3 +358,12 @@ Las descargas exigen el access token: el frontend las pide como `blob`. Nunca ha
 | `POST /auth/restablecer` | `{ token, password }` | `204`; `409 enlace_invalido` si venció, ya se usó o no es válido; `400 validacion` si la contraseña no cumple |
 
 El enlace del correo es `{App:UrlPublica}/restablecer#{token}`. Cambiar la contraseña revoca las sesiones y los tokens de API. Mismo límite de peticiones que el resto de `/auth`.
+### Confirmación del correo
+
+Se exige a las cuentas nuevas con contraseña cuando el ambiente puede enviar correos (`Auth:VerificarCorreo`, por defecto `true`).
+
+| Método y ruta | Cuerpo | Respuesta |
+|---|---|---|
+| `POST /auth/registro` | como antes | `201` con sesión, o `202 { verificacionPendiente: true }` sin sesión |
+| `POST /auth/verificar` | `{ token }` | `204`; `409 enlace_invalido` |
+| `POST /auth/login` | como antes | `403 correo_sin_verificar` si la contraseña es correcta y falta confirmar (reenvía el enlace) |

@@ -968,6 +968,9 @@ namespace Prestamos.Infrastructure.Persistence.Migrations
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("RequiereVerificacion")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Rol")
                         .IsRequired()
                         .HasMaxLength(32)

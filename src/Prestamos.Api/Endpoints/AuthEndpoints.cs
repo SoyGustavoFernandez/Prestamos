@@ -10,6 +10,9 @@ public sealed record AuthResponse(string AccessToken, DateTimeOffset ExpiraEn, U
 /// <summary>Lo que la pantalla de acceso necesita saber. El ID de cliente de Google es público.</summary>
 public sealed record AccesoResponse(string? GoogleClientId, bool ConContrasena, bool Recuperacion);
 
+/// <summary>La cuenta se creó y falta confirmar el correo.</summary>
+public sealed record RegistroPendienteResponse(bool VerificacionPendiente);
+
 internal sealed class AuthEndpoints(IConfiguration configuration) : IEndpointModule
 {
     public const string Cookie = "prestamos_refresh";
@@ -69,9 +72,20 @@ internal sealed class AuthEndpoints(IConfiguration configuration) : IEndpointMod
         auth.MapPost("/registro", async (RegistrarCommand command, ISender sender, HttpContext http, CancellationToken ct) =>
             {
                 var sesion = await sender.Send(command, ct);
-                return Results.Created($"{Ruta}/yo", Responder(http, sesion));
+                return sesion is null
+                    ? Results.Accepted(value: new RegistroPendienteResponse(true))
+                    : Results.Created($"{Ruta}/yo", Responder(http, sesion));
             })
             .Produces<AuthResponse>(201)
+            .Produces<RegistroPendienteResponse>(202)
+            .AllowAnonymous()
+            .RequireRateLimiting(ApiSetup.RateLimitAuth);
+
+        auth.MapPost("/verificar", async (VerificarCorreoCommand command, ISender sender, CancellationToken ct) =>
+            {
+                await sender.Send(command, ct);
+                return Results.NoContent();
+            })
             .AllowAnonymous()
             .RequireRateLimiting(ApiSetup.RateLimitAuth);
 

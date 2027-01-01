@@ -37,6 +37,13 @@ const texto = (...validadores: ValidatorFn[]) =>
   styleUrl: './auth.scss',
   template: `
     <app-acceso-marco>
+      @if (pendiente()) {
+        <h1>Revise su correo</h1>
+        <p class="sub" role="status" data-testid="registro-pendiente">
+          Le enviamos un enlace para activar su cuenta. Vence en 24 horas. Si no lo ve, revise la carpeta de spam.
+        </p>
+        <p class="pie"><a class="enlace" routerLink="/login">Ir al inicio de sesión</a></p>
+      } @else {
       <h1>Crear cuenta</h1>
       <p class="sub">Empiece a llevar sus préstamos en orden.</p>
       @if (acceso()?.googleClientId; as clientId) {
@@ -76,6 +83,7 @@ const texto = (...validadores: ValidatorFn[]) =>
         </button>
       </form>
       <p class="pie">¿Ya tiene cuenta? <a class="enlace" routerLink="/login">Inicie sesión</a></p>
+      }
     </app-acceso-marco>
   `,
 })
@@ -86,6 +94,7 @@ export class Registro {
   protected readonly enviando = signal(false);
   protected readonly visible = signal(false);
   protected readonly soloGoogle = signal(false);
+  protected readonly pendiente = signal(false);
   protected readonly acceso = signal<Acceso | null>(null);
   protected readonly mensajes = signal<string[]>([]);
   protected readonly form = new FormGroup({
@@ -110,7 +119,10 @@ export class Registro {
     this.enviando.set(true);
     this.mensajes.set([]);
     this.auth.registrar(this.form.getRawValue()).subscribe({
-      next: () => void this.router.navigateByUrl('/'),
+      next: (entro) => {
+        if (entro) void this.router.navigateByUrl('/');
+        else this.pendiente.set(true);
+      },
       error: (e) => {
         this.enviando.set(false);
         this.mensajes.set(aplicarErrores(this.form, leerError(e)));

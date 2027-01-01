@@ -5,7 +5,9 @@ using Prestamos.Domain.Tenants;
 namespace Prestamos.Application.Auth;
 
 public sealed record RegistrarCommand(string NombreNegocio, string Nombre, string Email, string Password)
-    : IRequest<Sesion>;
+    : IRequest<Sesion?>;
+
+public sealed record VerificarCorreoCommand(string Token) : IRequest<Unit>;
 
 public sealed record LoginCommand(string Email, string Password) : IRequest<Sesion>;
 
@@ -62,9 +64,18 @@ internal sealed class IniciarConGoogleHandler(IServicioAutenticacion auth) : IRe
         auth.IniciarConGoogleAsync(request, ct);
 }
 
-internal sealed class RegistrarHandler(IServicioAutenticacion auth) : IRequestHandler<RegistrarCommand, Sesion>
+internal sealed class VerificarCorreoHandler(IServicioAutenticacion auth) : IRequestHandler<VerificarCorreoCommand, Unit>
 {
-    public Task<Sesion> Handle(RegistrarCommand request, CancellationToken ct) => auth.RegistrarAsync(request, ct);
+    public async Task<Unit> Handle(VerificarCorreoCommand request, CancellationToken ct)
+    {
+        await auth.VerificarCorreoAsync(request.Token ?? string.Empty, ct);
+        return default;
+    }
+}
+
+internal sealed class RegistrarHandler(IServicioAutenticacion auth) : IRequestHandler<RegistrarCommand, Sesion?>
+{
+    public Task<Sesion?> Handle(RegistrarCommand request, CancellationToken ct) => auth.RegistrarAsync(request, ct);
 }
 
 internal sealed class LoginHandler(IServicioAutenticacion auth) : IRequestHandler<LoginCommand, Sesion>

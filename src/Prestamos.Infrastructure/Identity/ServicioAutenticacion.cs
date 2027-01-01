@@ -12,6 +12,7 @@ using Prestamos.Application.Abstractions;
 using Prestamos.Application.Auth;
 using Prestamos.Application.Common;
 using Prestamos.Domain.Tenants;
+using Prestamos.Infrastructure.Correo;
 using Prestamos.Infrastructure.Persistence;
 
 namespace Prestamos.Infrastructure.Identity;
@@ -23,7 +24,8 @@ internal sealed class ServicioAutenticacion(
     IEnumerable<ITenantInicializador> inicializadores,
     IOptions<JwtOptions> options,
     TimeProvider reloj,
-    IVerificadorGoogle google) : IServicioAutenticacion
+    IVerificadorGoogle google,
+    VerificacionCorreo verificacion) : IServicioAutenticacion
 {
     /// <summary>Ventana en la que reutilizar un token recién rotado (dos pestañas) no revoca la sesión.</summary>
     private static readonly TimeSpan GraciaRotacion = TimeSpan.FromSeconds(30);
@@ -36,7 +38,7 @@ internal sealed class ServicioAutenticacion(
 
     private readonly JwtOptions _jwt = options.Value;
 
-    public async Task<Sesion> RegistrarAsync(RegistrarCommand datos, CancellationToken ct)
+    public async Task<Sesion?> RegistrarAsync(RegistrarCommand datos, CancellationToken ct)
     {
         var email = datos.Email.Trim();
         if (await usuarios.FindByEmailAsync(email) is not null)
@@ -44,8 +46,42 @@ internal sealed class ServicioAutenticacion(
             throw EmailEnUso();
         }
 
-        return await CrearNegocioAsync(datos.NombreNegocio, email, datos.Nombre.Trim(),
-            usuario => usuarios.CreateAsync(usuario, datos.Password), ct);
+        var exigir = verificacion.Activa;
+        Usuario? creado = null;
+        var sesion = await CrearNegocioAsync(datos.NombreNegocio, email, datos.Nombre.Trim(),
+            usuario =>
+            {
+                usuario.RequiereVerificacion = exigir;
+                creado = usuario;
+                return usuarios.CreateAsync(usuario, datos.Password);
+            }, ct);
+        if (!exigir)
+        {
+            return sesion;
+        }
+
+        // La cuenta queda creada, pero sin sesión hasta que confirme el correo.
+        await db.RefreshTokens.Where(x => x.UsuarioId == creado!.Id).ExecuteDeleteAsync(ct);
+        verificacion.Enviar(creado!);
+        return null;
+    }
+
+    public async Task VerificarCorreoAsync(string token, CancellationToken ct)
+    {
+        var id = EnlaceFirmado.Usuario(token);
+        var usuario = id is null ? null : await usuarios.FindByIdAsync(id.Value.ToString());
+        if (usuario is null || !verificacion.Valido(token, usuario))
+        {
+            throw ApplicationError.Conflicto("enlace_invalido",
+                "El enlace venció o no es válido. Ingrese con su correo y contraseña para recibir otro.");
+        }
+
+        if (!usuario.EmailConfirmed)
+        {
+            tenantActual.Establecer(usuario.TenantId, usuario.Id);
+            await db.Users.Where(x => x.Id == usuario.Id)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.EmailConfirmed, true), ct);
+        }
     }
 
     public async Task<Sesion> IniciarConGoogleAsync(IniciarConGoogleCommand datos, CancellationToken ct)
@@ -197,6 +233,15 @@ internal sealed class ServicioAutenticacion(
         }
 
         await usuarios.ResetAccessFailedCountAsync(usuario);
+        // Solo después de acertar la contraseña, para no revelar el estado de cuentas ajenas.
+        if (usuario.RequiereVerificacion && !usuario.EmailConfirmed)
+        {
+            await transaccion.CommitAsync(ct);
+            verificacion.Enviar(usuario);
+            throw new ApplicationError(TipoError.Prohibido, "correo_sin_verificar",
+                "Falta confirmar su correo. Le enviamos un enlace; revise también la carpeta de spam.");
+        }
+
         var tenant = await TenantActivoAsync(usuario.TenantId, ct);
         var sesion = CrearSesion(usuario, tenant, Guid.CreateVersion7());
         await db.SaveChangesAsync(ct);
