@@ -5,7 +5,7 @@ import { Component } from '@angular/core';
   selector: 'app-pie-kompila',
   template: `
     <footer data-testid="pie-kompila">
-      <span>© {{ anio }} TOMÁS</span>
+      <span>© {{ anio }} Kompila Préstamos</span>
       <a href="https://kompila.pe" target="_blank" rel="noopener">
         <img src="/brand/kompi.webp" width="24" height="24" alt="" />
         Desarrollado por Kompila

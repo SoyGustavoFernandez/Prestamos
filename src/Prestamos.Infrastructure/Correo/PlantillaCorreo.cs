@@ -27,7 +27,7 @@ internal static class PlantillaCorreo
               <tr><td align="center" style="padding:24px 12px;">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;color:#15211d;">
                   <tr><td style="background-color:#0d5c46;border-radius:18px 18px 0 0;padding:28px 28px 24px;color:#ffffff;">
-                    <div style="font-size:20px;font-weight:700;">TOMÁS</div>
+                    <div style="font-size:20px;font-weight:700;">Kompila Préstamos</div>
                     <div style="font-size:24px;font-weight:700;line-height:1.2;padding-top:12px;">{titulo}</div>
                   </td></tr>
                   <tr><td style="background-color:#ffffff;border-radius:0 0 18px 18px;padding:28px;font-size:16px;line-height:1.5;">

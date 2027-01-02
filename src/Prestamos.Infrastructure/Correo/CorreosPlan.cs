@@ -18,6 +18,6 @@ internal static class CorreosPlan
         return new CorreoSaliente(
             para, asunto, $"Hola {nombre}:\n\n{mensaje}\n{detalle}\n\n{planes}",
             PlantillaCorreo.Accion(asunto, nombre, System.Net.WebUtility.HtmlEncode(mensaje), "Ver planes", planes,
-                detalle, "Correo automático de TOMÁS."));
+                detalle, "Correo automático de Kompila Préstamos."));
     }
 }

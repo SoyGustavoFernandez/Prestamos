@@ -1,4 +1,4 @@
-# TOMÁS: sistema de control de préstamos
+# Kompila Préstamos: sistema de control de préstamos
 
 Aplicación web (PWA) para prestamistas: clientes, préstamos diarios, semanales, mensuales o a fecha libre, pagos, prórrogas, renovaciones, contratos en PDF y recordatorios por WhatsApp. Varios negocios comparten la instalación sin ver los datos de los demás.
 

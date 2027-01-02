@@ -7,8 +7,8 @@ import { PieKompila } from '../../shared/pie-kompila';
   selector: 'app-acceso-marco',
   imports: [PieKompila],
   template: `
-    <aside aria-label="Acerca de TOMÁS">
-      <div class="marca"><img src="/brand/tomas-blanco.svg" width="44" height="44" alt="" />TOMÁS</div>
+    <aside aria-label="Acerca de Kompila Préstamos">
+      <div class="marca"><img src="/brand/simbolo-blanco.svg" width="44" height="44" alt="" />Kompila Préstamos</div>
       <p class="lema">Quién le debe, cuánto y desde cuándo.</p>
       <ul>
         <li><strong>Sepa a quién cobrar hoy</strong>Cuotas vencidas y por vencer en una sola pantalla.</li>
