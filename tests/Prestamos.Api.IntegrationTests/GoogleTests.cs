@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -30,6 +31,19 @@ public class GoogleTests(ApiFixture fixture)
             return Task.FromResult(partes.Length == 4
                 ? new IdentidadGoogle(partes[0], partes[1], partes[2], bool.Parse(partes[3]))
                 : null);
+        }
+    }
+
+    private sealed class Buzon : IEnviadorCorreo
+    {
+        public ConcurrentQueue<CorreoSaliente> Correos { get; } = new();
+
+        public bool Configurado => true;
+
+        public Task EnviarAsync(CorreoSaliente correo, CancellationToken ct)
+        {
+            Correos.Enqueue(correo);
+            return Task.CompletedTask;
         }
     }
 
@@ -72,6 +86,36 @@ public class GoogleTests(ApiFixture fixture)
         var otraVez = await Google(cliente, credencial);
         otraVez.StatusCode.Should().Be(HttpStatusCode.OK);
         Tenant(await Json(otraVez)).Should().Be(Tenant(creada));
+    }
+
+    [Fact]
+    public async Task El_alta_con_Google_recibe_una_sola_bienvenida()
+    {
+        var buzon = new Buzon();
+        var cliente = fixture.Factory
+            .WithWebHostBuilder(b => b
+                .UseSetting("App:UrlPublica", "https://prestamos.example.test")
+                .ConfigureTestServices(s =>
+                {
+                    s.AddSingleton<IVerificadorGoogle, VerificadorFalso>();
+                    s.AddSingleton<IEnviadorCorreo>(buzon);
+                }))
+            .CreateClient();
+        var email = Email();
+        var credencial = Credencial(email);
+
+        (await Google(cliente, credencial, "Créditos Google")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await Google(cliente, credencial)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        for (var i = 0; i < 100 && buzon.Correos.IsEmpty; i++)
+        {
+            await Task.Delay(50);
+        }
+
+        await Task.Delay(300);
+        var correo = buzon.Correos.Should().ContainSingle().Subject;
+        correo.Para.Should().Be(email);
+        correo.Texto.Should().Contain("Hola Persona Google:").And.Contain("Créditos Google");
     }
 
     [Fact]

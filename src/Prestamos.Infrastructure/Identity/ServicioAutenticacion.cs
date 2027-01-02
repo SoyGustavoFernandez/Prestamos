@@ -27,6 +27,7 @@ internal sealed class ServicioAutenticacion(
     TimeProvider reloj,
     IVerificadorGoogle google,
     VerificacionCorreo verificacion,
+    CorreoBienvenida bienvenida,
     IConfiguration configuration) : IServicioAutenticacion
 {
     /// <summary>Ventana en la que reutilizar un token recién rotado (dos pestañas) no revoca la sesión.</summary>
@@ -81,8 +82,14 @@ internal sealed class ServicioAutenticacion(
         if (!usuario.EmailConfirmed)
         {
             tenantActual.Establecer(usuario.TenantId, usuario.Id);
-            await db.Users.Where(x => x.Id == usuario.Id)
+            var confirmados = await db.Users.Where(x => x.Id == usuario.Id && !x.EmailConfirmed)
                 .ExecuteUpdateAsync(s => s.SetProperty(x => x.EmailConfirmed, true), ct);
+            // Dos aperturas simultáneas del enlace dan una sola bienvenida.
+            if (confirmados == 1)
+            {
+                var negocio = await db.Tenants.Where(x => x.Id == usuario.TenantId).Select(x => x.Nombre).SingleAsync(ct);
+                bienvenida.Enviar(usuario.Email!, usuario.Nombre, negocio);
+            }
         }
     }
 
@@ -112,13 +119,17 @@ internal sealed class ServicioAutenticacion(
             nombre = identidad.Email.Split('@')[0];
         }
 
-        return await CrearNegocioAsync(datos.NombreNegocio.Trim(), identidad.Email, nombre[..Math.Min(nombre.Length, 100)],
+        nombre = nombre[..Math.Min(nombre.Length, 100)];
+        var negocio = datos.NombreNegocio.Trim();
+        var sesion = await CrearNegocioAsync(negocio, identidad.Email, nombre,
             async usuario =>
             {
                 usuario.EmailConfirmed = true;
                 var creado = await usuarios.CreateAsync(usuario);
                 return creado.Succeeded ? await usuarios.AddLoginAsync(usuario, login) : creado;
             }, ct);
+        bienvenida.Enviar(identidad.Email, nombre, negocio);
+        return sesion;
     }
 
     /// <summary>

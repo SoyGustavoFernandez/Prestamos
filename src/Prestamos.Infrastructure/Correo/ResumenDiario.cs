@@ -181,8 +181,15 @@ internal sealed partial class EnvioResumenDiario(
 
         var cultura = CultureInfo.GetCultureInfo("en-US");
         var texto = new StringBuilder($"Cobros del {hoy:dd/MM/yyyy}\n\n");
+        var lista = PlantillaCorreo.Parrafo("Buenos días. Estos son sus cobros:");
         foreach (var (titulo, filas) in new[] { ("Vencidas", tablero.Vencidos), ("Para hoy", tablero.Hoy) })
         {
+            if (filas.Count > 0)
+            {
+                lista += PlantillaCorreo.Lista($"{titulo} ({filas.Count})", filas.Take(50).Select(i =>
+                    (i.ClienteNombre, $"Cuota {i.NumeroCuota} de {i.TotalCuotas}", string.Create(cultura, $"S/ {i.Saldo:N2}"))));
+            }
+
             texto.Append(cultura, $"{titulo} ({filas.Count})\n");
             foreach (var i in filas.Take(50))
             {
@@ -195,9 +202,7 @@ internal sealed partial class EnvioResumenDiario(
         var url = DireccionPublica.Leer(configuration);
         var html = url is null
             ? $"<pre>{System.Net.WebUtility.HtmlEncode(texto.ToString())}</pre>"
-            : PlantillaCorreo.Accion("Sus cobros de hoy", "buenos días",
-                System.Net.WebUtility.HtmlEncode(texto.ToString()).Replace("\n", "<br>", StringComparison.Ordinal),
-                "Abrir el tablero", url, "Puede desactivar este correo en Configuración.", "Resumen diario de Kompila Préstamos.");
+            : PlantillaCorreo.Marco("Sus cobros de hoy", lista, "Abrir el tablero", url, "Puede desactivar este correo en Configuración.", "Resumen diario de Kompila Préstamos.");
         await correo.EnviarAsync(new CorreoSaliente(destinatario, $"Cobros del {hoy:dd/MM/yyyy}", texto.ToString(), html), ct);
     }
 

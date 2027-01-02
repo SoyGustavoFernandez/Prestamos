@@ -182,6 +182,18 @@ public class RecuperacionTests(ApiFixture fixture)
         var token = texto[(texto.IndexOf("/verificar#", StringComparison.Ordinal) + 11)..].Split(['\r', '\n'])[0];
         (await Restablecer(cliente, token)).StatusCode.Should().Be(HttpStatusCode.Conflict, "es otro propósito");
         (await cliente.PostAsJsonAsync("/api/v1/auth/verificar", new { token })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await cliente.PostAsJsonAsync("/api/v1/auth/verificar", new { token })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        for (var i = 0; i < 100 && buzon.Correos.Count < 2; i++)
+        {
+            await Task.Delay(50);
+        }
+
+        await Task.Delay(300);
+        buzon.Correos.Should().HaveCount(2, "abrir el enlace otra vez no repite la bienvenida");
+        var bienvenida = buzon.Correos.Last();
+        bienvenida.Para.Should().Be(email);
+        bienvenida.Asunto.Should().Be("Le damos la bienvenida a Kompila Préstamos");
+        bienvenida.Texto.Should().Contain("Créditos Demo").And.Contain("https://prestamos.example.test");
         (await Ingresar(cliente, email, Anterior)).Should().Be(HttpStatusCode.OK);
     }
 

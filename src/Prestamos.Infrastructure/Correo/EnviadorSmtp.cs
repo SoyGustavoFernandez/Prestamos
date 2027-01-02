@@ -25,7 +25,13 @@ internal sealed class EnviadorSmtp(IConfiguration configuration) : IEnviadorCorr
         mensaje.From.Add(new MailboxAddress("Kompila Préstamos", Remitente!));
         mensaje.To.Add(MailboxAddress.Parse(correo.Para));
         mensaje.Subject = correo.Asunto;
-        mensaje.Body = new BodyBuilder { TextBody = correo.Texto, HtmlBody = correo.Html }.ToMessageBody();
+        var cuerpo = new BodyBuilder { TextBody = correo.Texto, HtmlBody = correo.Html };
+        if (PlantillaCorreo.MuestraKompi(correo.Html))
+        {
+            cuerpo.LinkedResources.Add("kompi.png", PlantillaCorreo.Kompi, new ContentType("image", "png")).ContentId = PlantillaCorreo.IdKompi;
+        }
+
+        mensaje.Body = cuerpo.ToMessageBody();
 
         var puerto = configuration.GetValue("Correo:Puerto", 587);
         using var smtp = new SmtpClient();
