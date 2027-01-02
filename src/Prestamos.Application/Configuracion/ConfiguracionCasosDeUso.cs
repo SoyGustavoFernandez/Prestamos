@@ -49,7 +49,7 @@ internal sealed class CambiarPlantillaMensajeValidator : AbstractValidator<Cambi
         RuleFor(x => x.Contenido).NotEmpty().WithMessage("Escriba el mensaje.")
             .MaximumLength(PlantillaMensaje.ContenidoMaximo).WithMessage("Máximo 1000 caracteres.")
             .Must(c => !Marcadores.Desconocidos(c ?? string.Empty, Marcadores.Mensaje).Any())
-            .WithMessage("Hay marcadores desconocidos en el mensaje.");
+            .WithMessage("El mensaje tiene un dato entre llaves que no existe. Bórrelo y use «Insertar dato».");
 }
 
 internal static class ConfiguracionMapeo

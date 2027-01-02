@@ -23,15 +23,25 @@ test.describe('HU-11 Configuración y plantillas de mensajes', () => {
     expect(cuenta.token).toBeTruthy();
     await page.goto('/configuracion/mensajes');
     const campo = page.getByTestId('mensaje-VenceHoy');
-    await expect(campo).not.toHaveValue('');
-    const original = await campo.inputValue();
-    await campo.fill('Hola {{Cliente.Nombre}}, hoy vence S/ {{Cuota.Saldo}}');
+    const guardado = async () =>
+      (await cuenta.api.ok('get', '/plantillas-mensaje')).find((p: { tipo: string }) => p.tipo === 'VenceHoy').contenido;
+    await expect(campo).toContainText('Nombre del cliente');
+    await expect(campo).not.toContainText('{{');
+    const original = await guardado();
+    await campo.fill('Hola ');
+    await page.getByTestId('mensaje-VenceHoy-insertar').click();
+    await page.getByTestId('dato-Cliente.Nombre').click();
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await page.keyboard.type(', hoy vence su cuota');
+    await expect(page.getByTestId('mensaje-ejemplo-VenceHoy')).toHaveText('Hola Juan Ejemplo Prueba, hoy vence su cuota');
     await page.getByTestId('mensaje-guardar-VenceHoy').click();
     await expect(page.locator('mat-snack-bar-container')).toContainText('Mensaje guardado');
+    expect(await guardado()).toBe('Hola {{Cliente.Nombre}}, hoy vence su cuota');
     await page.reload();
-    await expect(campo).toHaveValue('Hola {{Cliente.Nombre}}, hoy vence S/ {{Cuota.Saldo}}');
+    await expect(campo).toContainText('hoy vence su cuota');
     await page.getByTestId('mensaje-restaurar-VenceHoy').click();
-    await expect(campo).toHaveValue(original);
+    await expect(campo).toContainText('¡Gracias!');
+    expect(await guardado()).toBe(original);
   });
 });
 

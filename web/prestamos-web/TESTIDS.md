@@ -51,7 +51,7 @@ General: `config-negocio`, `config-tasa` (uno por tasa), `config-agregar-tasa`, 
 
 Mensajes: `mensaje-<Tipo>`, `mensaje-guardar-<Tipo>`, `mensaje-restaurar-<Tipo>` con `<Tipo>` = `ProximoAVencer`, `VenceHoy`, `Vencido`.
 
-Contrato: `contrato-version`, `plantilla-contenido`, `plantilla-guardar`, `plantilla-vista-previa`, `plantilla-restaurar`, `plantilla-versiones`.
+Contrato: `contrato-version`, `plantilla-contenido` (editor visual), `plantilla-contenido-insertar`, `plantilla-contenido-estilo`, `dato-<clave>` (menú de datos, también en mensajes), `plantilla-editar`, `plantilla-ejemplo`, `plantilla-guardar`, `plantilla-vista-previa`, `plantilla-restaurar`, `plantilla-versiones`.
 
 Tokens: `token-nombre`, `token-crear`, `token-valor` (se muestra una sola vez), `token-fila`, `token-revocar`.
 

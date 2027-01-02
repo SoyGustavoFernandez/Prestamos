@@ -15,10 +15,27 @@ test.describe('HU-10 Contrato', () => {
     await expect(page.getByTestId('contrato-version')).toContainText('Versión 1');
     await page.getByTestId('plantilla-contenido').fill('# Contrato {{Marcador.Inventado}}');
     await page.getByTestId('plantilla-guardar').click();
-    await expect(page.locator('app-aviso')).toContainText(/marcador/i);
-    await page.getByTestId('plantilla-contenido').fill('# Contrato\n\n{{Cliente.Nombre}} debe {{Prestamo.Total}}.\n\n{{Cronograma}}');
+    await expect(page.locator('app-aviso')).toContainText('no existe');
+    await page.getByTestId('plantilla-contenido').fill('Contrato');
+    await page.getByTestId('plantilla-contenido-estilo').click();
+    await page.getByRole('menuitem', { name: 'Título principal' }).click();
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await page.keyboard.press('Enter');
+    await page.getByTestId('plantilla-contenido-insertar').click();
+    await page.getByTestId('dato-Cliente.Nombre').click();
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await page.keyboard.type(' debe ');
+    await page.getByTestId('plantilla-contenido-insertar').click();
+    await page.getByTestId('dato-Prestamo.Total').click();
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await page.getByTestId('plantilla-contenido-insertar').click();
+    await page.getByTestId('dato-Cronograma').click();
+    await expect(page.getByRole('menu')).toHaveCount(0);
     await page.getByTestId('plantilla-guardar').click();
     await expect(page.getByTestId('contrato-version')).toContainText('Versión 2');
+    expect((await api.ok('get', '/plantilla-contrato')).contenido).toBe(
+      '# Contrato\n\n{{Cliente.Nombre}} debe {{Prestamo.Total}}\n\n{{Cronograma}}',
+    );
     const vista = page.waitForEvent('download');
     await page.getByTestId('plantilla-vista-previa').click();
     expect(readFileSync(await (await vista).path()).subarray(0, 4).toString()).toBe('%PDF');

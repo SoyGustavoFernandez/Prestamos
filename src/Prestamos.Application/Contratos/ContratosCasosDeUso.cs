@@ -39,13 +39,13 @@ internal static class ContenidoPlantilla
         regla.NotEmpty().WithMessage("Escriba el contrato.")
             .MaximumLength(PlantillaContrato.ContenidoMaximo).WithMessage("Máximo 20,000 caracteres.")
             .Must(c => !Marcadores.Desconocidos(c ?? string.Empty, Marcadores.NombresContrato).Any())
-            .WithMessage("Hay marcadores desconocidos en el contrato.")
+            .WithMessage("El contrato tiene un dato entre llaves que no existe. Bórrelo y use «Insertar dato».")
             .Must(c => (c ?? string.Empty).Split('\n')
                 .All(l => !l.Contains("{{Cronograma}}", StringComparison.Ordinal) || l.Trim() == "{{Cronograma}}"))
-            .WithMessage("El marcador {{Cronograma}} debe ir solo en una línea.")
+            .WithMessage("La tabla de cuotas debe ir sola en una línea.")
             // Cada aparición repite hasta 730 filas: sin tope, una plantilla agota la memoria al generar el PDF.
             .Must(c => Marcadores.Veces(c ?? string.Empty, Marcadores.Cronograma) <= Marcadores.CronogramaMaximo)
-            .WithMessage("El marcador {{Cronograma}} puede usarse como máximo 3 veces.");
+            .WithMessage("La tabla de cuotas puede usarse como máximo 3 veces.");
 }
 
 internal sealed class GuardarPlantillaContratoValidator : AbstractValidator<GuardarPlantillaContratoCommand>

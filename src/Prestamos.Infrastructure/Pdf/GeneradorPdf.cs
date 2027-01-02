@@ -9,7 +9,9 @@ namespace Prestamos.Infrastructure.Pdf;
 
 /// <summary>
 /// Renderiza el Markdown restringido de RN-11: `#`..`###`, párrafos, **negrita**, *cursiva*, listas `-` y `1.`,
-/// `---` y la tabla `{{Cronograma}}`. No interpreta HTML, enlaces ni imágenes: todo es texto.
+/// `---` y la tabla `{{Cronograma}}`. Respeta los saltos de línea y los renglones en blanco de más; `\*` es un asterisco
+/// literal. `web/prestamos-web/src/app/shared/editor/formato.ts` debe interpretarlo igual.
+/// No interpreta HTML, enlaces ni imágenes: todo es texto.
 /// </summary>
 internal sealed partial class GeneradorPdf : IGeneradorPdf
 {
@@ -24,6 +26,8 @@ internal sealed partial class GeneradorPdf : IGeneradorPdf
     private sealed record Elemento(string Marca, string Texto) : Bloque;
 
     private sealed record Linea : Bloque;
+
+    private sealed record Renglon : Bloque;
 
     private sealed record TablaCronograma : Bloque;
 
@@ -61,6 +65,9 @@ internal sealed partial class GeneradorPdf : IGeneradorPdf
                             break;
                         case Linea:
                             columna.Item().LineHorizontal(0.7f).LineColor(Colors.Grey.Medium);
+                            break;
+                        case Renglon:
+                            columna.Item().Height(14);
                             break;
                         case TablaCronograma:
                             columna.Item().Element(c => Tabla(c, cronograma));
@@ -112,7 +119,7 @@ internal sealed partial class GeneradorPdf : IGeneradorPdf
         foreach (var tramo in TramosInline(fuente))
         {
             // Primero se separan los formatos y recién después se sustituyen los marcadores: un dato con `*` no cambia el estilo.
-            var span = texto.Span(Marcadores.Reemplazar(tramo.Texto, valores));
+            var span = texto.Span(Marcadores.Reemplazar(tramo.Texto.Replace("\\*", "*", StringComparison.Ordinal), valores));
             if (base_ is not null)
             {
                 span = base_(span);
@@ -158,12 +165,13 @@ internal sealed partial class GeneradorPdf : IGeneradorPdf
     {
         var bloques = new List<Bloque>();
         var parrafo = new List<string>();
+        var vacias = 0;
 
         void CerrarParrafo()
         {
             if (parrafo.Count > 0)
             {
-                bloques.Add(new Parrafo(string.Join(' ', parrafo)));
+                bloques.Add(new Parrafo(string.Join('\n', parrafo)));
                 parrafo.Clear();
             }
         }
@@ -174,8 +182,18 @@ internal sealed partial class GeneradorPdf : IGeneradorPdf
             if (linea.Length == 0)
             {
                 CerrarParrafo();
+                vacias++;
+                continue;
             }
-            else if (linea == "{{Cronograma}}")
+
+            // Una línea vacía separa bloques; cada dos más son un renglón en blanco.
+            for (var i = 3; bloques.Count > 0 && i <= vacias; i += 2)
+            {
+                bloques.Add(new Renglon());
+            }
+
+            vacias = 0;
+            if (linea == "{{Cronograma}}")
             {
                 CerrarParrafo();
                 bloques.Add(new TablaCronograma());
@@ -205,6 +223,6 @@ internal sealed partial class GeneradorPdf : IGeneradorPdf
         return bloques;
     }
 
-    [GeneratedRegex(@"\*\*(.+?)\*\*|\*(.+?)\*")]
+    [GeneratedRegex(@"(?<!\\)\*\*(.+?)(?<!\\)\*\*|(?<!\\)\*(.+?)(?<!\\)\*", RegexOptions.Singleline)]
     private static partial Regex FormatoInline();
 }

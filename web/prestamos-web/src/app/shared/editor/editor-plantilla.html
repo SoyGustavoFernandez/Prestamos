@@ -1,0 +1,54 @@
+<div class="editor-barra" role="toolbar" [attr.aria-label]="'Herramientas: ' + etiqueta()" [hidden]="ejemplo()">
+  <button mat-flat-button type="button" [matMenuTriggerFor]="menuDatos" [matMenuTriggerRestoreFocus]="false" [attr.data-testid]="testid() + '-insertar'">
+    <mat-icon aria-hidden="true">add</mat-icon> Insertar dato
+  </button>
+  @if (modo() === 'contrato') {
+    <button mat-stroked-button type="button" [matMenuTriggerFor]="menuEstilos" [matMenuTriggerRestoreFocus]="false" [attr.data-testid]="testid() + '-estilo'">
+      {{ estilo() }} <mat-icon iconPositionEnd aria-hidden="true">arrow_drop_down</mat-icon>
+    </button>
+    <button mat-icon-button type="button" aria-label="Negrita" title="Negrita" [attr.aria-pressed]="activo().bold" (click)="negrita()">
+      <mat-icon>format_bold</mat-icon>
+    </button>
+    <button mat-icon-button type="button" aria-label="Cursiva" title="Cursiva" [attr.aria-pressed]="activo().italic" (click)="cursiva()">
+      <mat-icon>format_italic</mat-icon>
+    </button>
+    <button mat-icon-button type="button" aria-label="Lista con puntos" title="Lista con puntos" [attr.aria-pressed]="activo().bulletList" (click)="lista(false)">
+      <mat-icon>format_list_bulleted</mat-icon>
+    </button>
+    <button mat-icon-button type="button" aria-label="Lista con números" title="Lista con números" [attr.aria-pressed]="activo().orderedList" (click)="lista(true)">
+      <mat-icon>format_list_numbered</mat-icon>
+    </button>
+  }
+  <button mat-icon-button type="button" aria-label="Deshacer" title="Deshacer" [disabled]="!puede().deshacer" (click)="deshacer()">
+    <mat-icon>undo</mat-icon>
+  </button>
+  <button mat-icon-button type="button" aria-label="Rehacer" title="Rehacer" [disabled]="!puede().rehacer" (click)="rehacer()">
+    <mat-icon>redo</mat-icon>
+  </button>
+  <button mat-icon-button type="button" aria-label="Quitar lo seleccionado" title="Quitar lo seleccionado" [disabled]="!puede().quitar" (click)="quitar()">
+    <mat-icon>delete</mat-icon>
+  </button>
+</div>
+
+<div #lienzo class="editor-lienzo"></div>
+
+<mat-menu #menuDatos="matMenu">
+  @for (g of grupos(); track g.titulo) {
+    <div class="editor-grupo" role="presentation">{{ g.titulo }}</div>
+    @for (d of g.datos; track d.clave) {
+      <button mat-menu-item type="button" [attr.data-testid]="'dato-' + d.clave" (click)="insertar(d.clave)">{{ d.etiqueta }}</button>
+    }
+  }
+  @if (modo() === 'contrato') {
+    <div class="editor-grupo" role="presentation">Partes del contrato</div>
+    <button mat-menu-item type="button" data-testid="dato-Cronograma" (click)="insertarBloque('cronograma')">Tabla de cuotas</button>
+    <button mat-menu-item type="button" (click)="insertarFirma()">Espacio para firma</button>
+    <button mat-menu-item type="button" (click)="insertarBloque('horizontalRule')">Línea separadora</button>
+  }
+</mat-menu>
+
+<mat-menu #menuEstilos="matMenu">
+  @for (e of estilos; track e.nivel) {
+    <button mat-menu-item type="button" (click)="aplicarEstilo(e.nivel)">{{ e.nombre }}</button>
+  }
+</mat-menu>

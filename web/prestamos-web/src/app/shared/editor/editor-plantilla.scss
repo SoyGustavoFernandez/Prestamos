@@ -1,0 +1,164 @@
+app-editor-plantilla {
+  display: block;
+  min-width: 0;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: 12px;
+  background: var(--mat-sys-surface-container-lowest);
+
+  &:focus-within {
+    border-color: var(--mat-sys-primary);
+    box-shadow: 0 0 0 1px var(--mat-sys-primary);
+  }
+}
+
+.editor-barra {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 12px 12px 0 0;
+  background: var(--mat-sys-surface-container-lowest);
+
+  &[hidden] {
+    display: none;
+  }
+
+  // En un celular la barra debe caber en dos filas: queda fija mientras se escribe.
+  @media (max-width: 599.98px) {
+    gap: 4px 0;
+    padding: 6px;
+
+    .mat-mdc-button-base:not(.mat-mdc-icon-button) {
+      margin-right: 4px;
+      padding: 0 12px;
+    }
+
+    .mat-mdc-icon-button {
+      --mat-icon-button-state-layer-size: 44px;
+      padding: 10px;
+    }
+  }
+
+  [aria-pressed='true'] {
+    background: var(--mat-sys-primary-container);
+    border-radius: 50%;
+  }
+}
+
+.editor-grupo {
+  padding: 12px 16px 4px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
+}
+
+.editor-lienzo .ProseMirror {
+  min-height: 320px;
+  padding: 20px 16px;
+  outline: none;
+  font: var(--mat-sys-body-large);
+  line-height: 1.7;
+  white-space: break-spaces;
+  overflow-wrap: anywhere;
+
+  p,
+  ul,
+  ol {
+    margin: 0 0 14px;
+  }
+
+  li p {
+    margin: 0 0 4px;
+  }
+
+  ul,
+  ol {
+    padding-left: 24px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    margin: 20px 0 8px;
+    font-family: var(--letra-titulos);
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  h1 {
+    margin-top: 0;
+    font-size: 22px;
+  }
+
+  h2 {
+    font-size: 18px;
+  }
+
+  h3 {
+    font-size: 16px;
+  }
+
+  hr {
+    margin: 20px 0;
+    border: 0;
+    border-top: 2px solid var(--mat-sys-outline-variant);
+  }
+}
+
+.editor-mensaje .ProseMirror {
+  min-height: 120px;
+  padding: 12px 16px;
+
+  p {
+    margin: 0;
+  }
+}
+
+.editor-dato {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+  cursor: default;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.editor-ejemplo {
+  display: none;
+}
+
+.editor-con-ejemplo {
+  .editor-dato {
+    padding: 0;
+    background: none;
+    color: inherit;
+  }
+
+  .editor-etiqueta {
+    display: none;
+  }
+
+  .editor-ejemplo {
+    display: inline;
+  }
+}
+
+.editor-cronograma {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 14px;
+  padding: 12px 16px;
+  border: 1px dashed var(--mat-sys-primary);
+  border-radius: 10px;
+  background: var(--mat-sys-secondary-container);
+  font: var(--mat-sys-body-medium);
+}
+
+.editor-lienzo .ProseMirror-selectednode {
+  outline: 2px solid var(--mat-sys-primary);
+}
